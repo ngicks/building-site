@@ -1,0 +1,15 @@
+amends "package://github.com/jdx/hk/releases/download/v2.15.0/hk@2.15.0#/Config.pkl"
+
+import ".hk/general.pkl" as general
+import ".hk/markdown-mermaid-lint.pkl" as markdown_mermaid_lint
+
+hooks {
+  ["pre-commit"] {
+    fix = true
+    stash = "git"
+    steps {
+      ...general.steps
+      ...markdown_mermaid_lint.steps
+    }
+  }
+}
