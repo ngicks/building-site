@@ -1,0 +1,14 @@
+name: building-site
+version: 0.0.1
+targets:
+  - claude
+  - codex
+dependencies:
+  apm:
+    - git: github.com/ngicks/agents-package
+      path: bundle/moonbit
+    - git: github.com/ngicks/agents-package
+      path: vpkg/skills/containerfile-edit
+    - git: github.com/ngicks/agents-package
+      path: vpkg/skills/kvm-in-container
+  mcp: []

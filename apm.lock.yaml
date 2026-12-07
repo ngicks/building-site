@@ -1,0 +1,1712 @@
+lockfile_version: '4'
+apm_version: 0.39.4
+manifest_targets:
+- claude
+- codex
+dependencies:
+- repo_url: ngicks/agents-package
+  name: moonbit
+  host: github.com
+  resolved_commit: e62d389aff464d8a82c3fe81a468b7337df8b559
+  version: 1.0.0
+  virtual_path: bundle/moonbit
+  is_virtual: true
+  package_type: apm_package
+  content_hash: sha256:ae0faa2119a33ada3b126519bd22edd509178647d5a5467e292dee935b3a72ca
+  package_targets:
+  - claude
+  - codex
+  - opencode
+  carried_licenses:
+  - path: LICENSE
+    source: LICENSE
+    hash: sha256:43b748a7ffd6f89808c4d672d8139926a67586756134d9b0d0aee2e9f8d97ca3
+- repo_url: ngicks/agents-package
+  name: containerfile-edit
+  host: github.com
+  resolved_commit: e62d389aff464d8a82c3fe81a468b7337df8b559
+  version: unknown
+  virtual_path: vpkg/skills/containerfile-edit
+  is_virtual: true
+  package_type: claude_skill
+  deployed_files:
+  - .agents/skills/containerfile-edit
+  - .agents/skills/containerfile-edit/LICENSE
+  - .agents/skills/containerfile-edit/SKILL.md
+  - .agents/skills/containerfile-edit/evals/evals.json
+  - .agents/skills/containerfile-edit/evals/files/baked-user/Containerfile
+  - .agents/skills/containerfile-edit/evals/files/baked-user/go.mod
+  - .agents/skills/containerfile-edit/evals/files/baked-user/main.go
+  - .agents/skills/containerfile-edit/evals/files/cache/Containerfile
+  - .agents/skills/containerfile-edit/evals/files/cache/index.js
+  - .agents/skills/containerfile-edit/evals/files/cache/package-lock.json
+  - .agents/skills/containerfile-edit/evals/files/cache/package.json
+  - .agents/skills/containerfile-edit/evals/files/corp-ca/Containerfile
+  - .agents/skills/containerfile-edit/evals/files/corp-ca/corp-ca.pem
+  - .agents/skills/containerfile-edit/evals/files/corp-ca/go.mod
+  - .agents/skills/containerfile-edit/evals/files/corp-ca/main.go
+  - .agents/skills/containerfile-edit/evals/files/go-service/go.mod
+  - .agents/skills/containerfile-edit/evals/files/go-service/main.go
+  - .agents/skills/containerfile-edit/evals/files/monorepo/Containerfile
+  - .agents/skills/containerfile-edit/evals/files/monorepo/cmd/api/main.go
+  - .agents/skills/containerfile-edit/evals/files/monorepo/go.mod
+  - .agents/skills/containerfile-edit/evals/files/monorepo/internal/auth/auth.go
+  - .agents/skills/containerfile-edit/evals/files/monorepo/internal/metrics/metrics.go
+  - .agents/skills/containerfile-edit/evals/files/monorepo/internal/store/store.go
+  - .agents/skills/containerfile-edit/evals/files/node-app/index.js
+  - .agents/skills/containerfile-edit/evals/files/node-app/package-lock.json
+  - .agents/skills/containerfile-edit/evals/files/node-app/package.json
+  - .agents/skills/containerfile-edit/evals/files/portability/Containerfile
+  - .agents/skills/containerfile-edit/evals/files/portability/index.js
+  - .agents/skills/containerfile-edit/evals/files/portability/package-lock.json
+  - .agents/skills/containerfile-edit/evals/files/portability/package.json
+  - .agents/skills/containerfile-edit/languages/go.md
+  - .claude/skills/containerfile-edit
+  - .claude/skills/containerfile-edit/LICENSE
+  - .claude/skills/containerfile-edit/SKILL.md
+  - .claude/skills/containerfile-edit/evals/evals.json
+  - .claude/skills/containerfile-edit/evals/files/baked-user/Containerfile
+  - .claude/skills/containerfile-edit/evals/files/baked-user/go.mod
+  - .claude/skills/containerfile-edit/evals/files/baked-user/main.go
+  - .claude/skills/containerfile-edit/evals/files/cache/Containerfile
+  - .claude/skills/containerfile-edit/evals/files/cache/index.js
+  - .claude/skills/containerfile-edit/evals/files/cache/package-lock.json
+  - .claude/skills/containerfile-edit/evals/files/cache/package.json
+  - .claude/skills/containerfile-edit/evals/files/corp-ca/Containerfile
+  - .claude/skills/containerfile-edit/evals/files/corp-ca/corp-ca.pem
+  - .claude/skills/containerfile-edit/evals/files/corp-ca/go.mod
+  - .claude/skills/containerfile-edit/evals/files/corp-ca/main.go
+  - .claude/skills/containerfile-edit/evals/files/go-service/go.mod
+  - .claude/skills/containerfile-edit/evals/files/go-service/main.go
+  - .claude/skills/containerfile-edit/evals/files/monorepo/Containerfile
+  - .claude/skills/containerfile-edit/evals/files/monorepo/cmd/api/main.go
+  - .claude/skills/containerfile-edit/evals/files/monorepo/go.mod
+  - .claude/skills/containerfile-edit/evals/files/monorepo/internal/auth/auth.go
+  - .claude/skills/containerfile-edit/evals/files/monorepo/internal/metrics/metrics.go
+  - .claude/skills/containerfile-edit/evals/files/monorepo/internal/store/store.go
+  - .claude/skills/containerfile-edit/evals/files/node-app/index.js
+  - .claude/skills/containerfile-edit/evals/files/node-app/package-lock.json
+  - .claude/skills/containerfile-edit/evals/files/node-app/package.json
+  - .claude/skills/containerfile-edit/evals/files/portability/Containerfile
+  - .claude/skills/containerfile-edit/evals/files/portability/index.js
+  - .claude/skills/containerfile-edit/evals/files/portability/package-lock.json
+  - .claude/skills/containerfile-edit/evals/files/portability/package.json
+  - .claude/skills/containerfile-edit/languages/go.md
+  deployed_file_hashes:
+    .agents/skills/containerfile-edit/LICENSE: sha256:43b748a7ffd6f89808c4d672d8139926a67586756134d9b0d0aee2e9f8d97ca3
+    .agents/skills/containerfile-edit/SKILL.md: sha256:53d32ad4c583c0e0deace402dfeeb2663e12d13a8bb802a7c3e6910a67b51565
+    .agents/skills/containerfile-edit/evals/evals.json: sha256:4a66e8463e7671f4f7037fa6b5e63ad9fb7bcf6f17c11e9e6b24e760c8c984d6
+    .agents/skills/containerfile-edit/evals/files/baked-user/Containerfile: sha256:2268c1bb9c7ee7cb824508a74d420e566e862922cf523a655157d7581f89c3a5
+    .agents/skills/containerfile-edit/evals/files/baked-user/go.mod: sha256:323ddf782bb2a83c3c3ba7d34a758435f1fd61b5533a734df9d59b4eeb9c227f
+    .agents/skills/containerfile-edit/evals/files/baked-user/main.go: sha256:fc3c41bf3de8295fc920f7da4ed98e3772bf5a849cc335722d6e33b405160908
+    .agents/skills/containerfile-edit/evals/files/cache/Containerfile: sha256:2ca41405484740af92c3a0326e78ca8055c5851a2628ee0c959f8ae79eb1f0c3
+    .agents/skills/containerfile-edit/evals/files/cache/index.js: sha256:fa52b8e078092cc89faa9082ae9e2a2ff2f0cbe2411addfa6e0d589827e024d7
+    .agents/skills/containerfile-edit/evals/files/cache/package-lock.json: sha256:13554b1219f607ddb41f6704062d0e10d0a5562c4024d3a6ef0fb6f67f7370f3
+    .agents/skills/containerfile-edit/evals/files/cache/package.json: sha256:057b245a3c9d8ecc00658fcd504c0d46b0dffa2272066b5e922afdfc4a420b22
+    .agents/skills/containerfile-edit/evals/files/corp-ca/Containerfile: sha256:0014d3d5950fb8e58ca401332d561165af281104c07a99b36df45ddbd2d878f1
+    .agents/skills/containerfile-edit/evals/files/corp-ca/corp-ca.pem: sha256:e062c8b848c8b5342515f4bd9c9d4fb067413cdcc43741feaa4b5849c24845ed
+    .agents/skills/containerfile-edit/evals/files/corp-ca/go.mod: sha256:1f1c6d215e6d299d51441caf45fc562412b54b72c08cbefd44ed6b9487fed809
+    .agents/skills/containerfile-edit/evals/files/corp-ca/main.go: sha256:fc3c41bf3de8295fc920f7da4ed98e3772bf5a849cc335722d6e33b405160908
+    .agents/skills/containerfile-edit/evals/files/go-service/go.mod: sha256:c0743f6822f362049b1b56e4a4c5ed29916dd7d492ad513900d4273817efe474
+    .agents/skills/containerfile-edit/evals/files/go-service/main.go: sha256:fde993346a636c692bf2c00ddaa4bc8ed0bbd532d0df6fff220a1e1b956adc76
+    .agents/skills/containerfile-edit/evals/files/monorepo/Containerfile: sha256:f3d10ad0e7e93b3e896ea9286bc6ce1f3ccea7fd6f19ca34c596f911ff47334d
+    .agents/skills/containerfile-edit/evals/files/monorepo/cmd/api/main.go: sha256:48baae69c895763b4c1c64101194d34bf9019fa22770e055c555112e398f25bc
+    .agents/skills/containerfile-edit/evals/files/monorepo/go.mod: sha256:3313a2d2007027e5db9516471d64a70ed464b1b37c7f03e2557ac2d53cd2f917
+    .agents/skills/containerfile-edit/evals/files/monorepo/internal/auth/auth.go: sha256:0de9e49c283a41cf9682bc9ab8484f01d46e6e8a6277abf8f85c21db8d038071
+    .agents/skills/containerfile-edit/evals/files/monorepo/internal/metrics/metrics.go: sha256:9cbac73b7801795ad659675db63e672a5eca01fe8686805b3d5faab1b5f93958
+    .agents/skills/containerfile-edit/evals/files/monorepo/internal/store/store.go: sha256:dae8270871716914caed4e18cb6f826a075b46245f5e4a451d9bd3bfb17971be
+    .agents/skills/containerfile-edit/evals/files/node-app/index.js: sha256:fa52b8e078092cc89faa9082ae9e2a2ff2f0cbe2411addfa6e0d589827e024d7
+    .agents/skills/containerfile-edit/evals/files/node-app/package-lock.json: sha256:5f0e1e5a4b4f214483ba255f0dca48c705ebd4bf35e0b1d201a190b1842ae3ae
+    .agents/skills/containerfile-edit/evals/files/node-app/package.json: sha256:fda911caa84213cfb6cd9fe856b05012acc9746b522ae3f8a9c955eb501bae2f
+    .agents/skills/containerfile-edit/evals/files/portability/Containerfile: sha256:e425b0c71be09f679a530ce31d02c6915bedf1a847c6d74735bff0de5773fd9e
+    .agents/skills/containerfile-edit/evals/files/portability/index.js: sha256:a3ac43e8893f37b59b2261e87ea3d7b071afa0d85b975268632e5b97e763be08
+    .agents/skills/containerfile-edit/evals/files/portability/package-lock.json: sha256:a463f2e5cdcb845c3e55e038b36fb99f05f6e9984db7833b205222e7a6897b1f
+    .agents/skills/containerfile-edit/evals/files/portability/package.json: sha256:30369bd57877505643d70c406297b4263d17b205b9baef9de411a4e6d8a9d2e3
+    .agents/skills/containerfile-edit/languages/go.md: sha256:c39068a8c788338ebfb82a064d82c4a4bec3da109f0f7beaa0f9325c1075caf4
+    .claude/skills/containerfile-edit/LICENSE: sha256:43b748a7ffd6f89808c4d672d8139926a67586756134d9b0d0aee2e9f8d97ca3
+    .claude/skills/containerfile-edit/SKILL.md: sha256:53d32ad4c583c0e0deace402dfeeb2663e12d13a8bb802a7c3e6910a67b51565
+    .claude/skills/containerfile-edit/evals/evals.json: sha256:4a66e8463e7671f4f7037fa6b5e63ad9fb7bcf6f17c11e9e6b24e760c8c984d6
+    .claude/skills/containerfile-edit/evals/files/baked-user/Containerfile: sha256:2268c1bb9c7ee7cb824508a74d420e566e862922cf523a655157d7581f89c3a5
+    .claude/skills/containerfile-edit/evals/files/baked-user/go.mod: sha256:323ddf782bb2a83c3c3ba7d34a758435f1fd61b5533a734df9d59b4eeb9c227f
+    .claude/skills/containerfile-edit/evals/files/baked-user/main.go: sha256:fc3c41bf3de8295fc920f7da4ed98e3772bf5a849cc335722d6e33b405160908
+    .claude/skills/containerfile-edit/evals/files/cache/Containerfile: sha256:2ca41405484740af92c3a0326e78ca8055c5851a2628ee0c959f8ae79eb1f0c3
+    .claude/skills/containerfile-edit/evals/files/cache/index.js: sha256:fa52b8e078092cc89faa9082ae9e2a2ff2f0cbe2411addfa6e0d589827e024d7
+    .claude/skills/containerfile-edit/evals/files/cache/package-lock.json: sha256:13554b1219f607ddb41f6704062d0e10d0a5562c4024d3a6ef0fb6f67f7370f3
+    .claude/skills/containerfile-edit/evals/files/cache/package.json: sha256:057b245a3c9d8ecc00658fcd504c0d46b0dffa2272066b5e922afdfc4a420b22
+    .claude/skills/containerfile-edit/evals/files/corp-ca/Containerfile: sha256:0014d3d5950fb8e58ca401332d561165af281104c07a99b36df45ddbd2d878f1
+    .claude/skills/containerfile-edit/evals/files/corp-ca/corp-ca.pem: sha256:e062c8b848c8b5342515f4bd9c9d4fb067413cdcc43741feaa4b5849c24845ed
+    .claude/skills/containerfile-edit/evals/files/corp-ca/go.mod: sha256:1f1c6d215e6d299d51441caf45fc562412b54b72c08cbefd44ed6b9487fed809
+    .claude/skills/containerfile-edit/evals/files/corp-ca/main.go: sha256:fc3c41bf3de8295fc920f7da4ed98e3772bf5a849cc335722d6e33b405160908
+    .claude/skills/containerfile-edit/evals/files/go-service/go.mod: sha256:c0743f6822f362049b1b56e4a4c5ed29916dd7d492ad513900d4273817efe474
+    .claude/skills/containerfile-edit/evals/files/go-service/main.go: sha256:fde993346a636c692bf2c00ddaa4bc8ed0bbd532d0df6fff220a1e1b956adc76
+    .claude/skills/containerfile-edit/evals/files/monorepo/Containerfile: sha256:f3d10ad0e7e93b3e896ea9286bc6ce1f3ccea7fd6f19ca34c596f911ff47334d
+    .claude/skills/containerfile-edit/evals/files/monorepo/cmd/api/main.go: sha256:48baae69c895763b4c1c64101194d34bf9019fa22770e055c555112e398f25bc
+    .claude/skills/containerfile-edit/evals/files/monorepo/go.mod: sha256:3313a2d2007027e5db9516471d64a70ed464b1b37c7f03e2557ac2d53cd2f917
+    .claude/skills/containerfile-edit/evals/files/monorepo/internal/auth/auth.go: sha256:0de9e49c283a41cf9682bc9ab8484f01d46e6e8a6277abf8f85c21db8d038071
+    .claude/skills/containerfile-edit/evals/files/monorepo/internal/metrics/metrics.go: sha256:9cbac73b7801795ad659675db63e672a5eca01fe8686805b3d5faab1b5f93958
+    .claude/skills/containerfile-edit/evals/files/monorepo/internal/store/store.go: sha256:dae8270871716914caed4e18cb6f826a075b46245f5e4a451d9bd3bfb17971be
+    .claude/skills/containerfile-edit/evals/files/node-app/index.js: sha256:fa52b8e078092cc89faa9082ae9e2a2ff2f0cbe2411addfa6e0d589827e024d7
+    .claude/skills/containerfile-edit/evals/files/node-app/package-lock.json: sha256:5f0e1e5a4b4f214483ba255f0dca48c705ebd4bf35e0b1d201a190b1842ae3ae
+    .claude/skills/containerfile-edit/evals/files/node-app/package.json: sha256:fda911caa84213cfb6cd9fe856b05012acc9746b522ae3f8a9c955eb501bae2f
+    .claude/skills/containerfile-edit/evals/files/portability/Containerfile: sha256:e425b0c71be09f679a530ce31d02c6915bedf1a847c6d74735bff0de5773fd9e
+    .claude/skills/containerfile-edit/evals/files/portability/index.js: sha256:a3ac43e8893f37b59b2261e87ea3d7b071afa0d85b975268632e5b97e763be08
+    .claude/skills/containerfile-edit/evals/files/portability/package-lock.json: sha256:a463f2e5cdcb845c3e55e038b36fb99f05f6e9984db7833b205222e7a6897b1f
+    .claude/skills/containerfile-edit/evals/files/portability/package.json: sha256:30369bd57877505643d70c406297b4263d17b205b9baef9de411a4e6d8a9d2e3
+    .claude/skills/containerfile-edit/languages/go.md: sha256:c39068a8c788338ebfb82a064d82c4a4bec3da109f0f7beaa0f9325c1075caf4
+  content_hash: sha256:9b640cdbf0cbf7113d85b7644def355c72fa23a2217678a899763584640b1ed9
+  carried_licenses:
+  - path: LICENSE
+    source: LICENSE
+    hash: sha256:43b748a7ffd6f89808c4d672d8139926a67586756134d9b0d0aee2e9f8d97ca3
+- repo_url: ngicks/agents-package
+  name: kvm-in-container
+  host: github.com
+  resolved_commit: e62d389aff464d8a82c3fe81a468b7337df8b559
+  version: unknown
+  virtual_path: vpkg/skills/kvm-in-container
+  is_virtual: true
+  package_type: claude_skill
+  deployed_files:
+  - .agents/skills/kvm-in-container
+  - .agents/skills/kvm-in-container/LICENSE
+  - .agents/skills/kvm-in-container/SKILL.md
+  - .agents/skills/kvm-in-container/example/truenas-in-container-nix/README.md
+  - .agents/skills/kvm-in-container/example/truenas-in-container-nix/def.xml
+  - .agents/skills/kvm-in-container/example/truenas-in-container-nix/prep-image.sh
+  - .agents/skills/kvm-in-container/example/ubuntu-cloudimg-in-container-nix/README.md
+  - .agents/skills/kvm-in-container/example/ubuntu-cloudimg-in-container-nix/console_drive.py
+  - .agents/skills/kvm-in-container/example/ubuntu-cloudimg-in-container-nix/def.xml
+  - .agents/skills/kvm-in-container/example/ubuntu-cloudimg-in-container-nix/prep-image.sh
+  - .agents/skills/kvm-in-container/example/ubuntu-cloudimg-in-container-nix/seed/meta-data
+  - .agents/skills/kvm-in-container/example/ubuntu-cloudimg-in-container-nix/seed/user-data
+  - .agents/skills/kvm-in-container/example/ubuntu-cloudimg-in-container-nix/seed/vendor-data
+  - .agents/skills/kvm-in-container/helper/prep.sh
+  - .claude/skills/kvm-in-container
+  - .claude/skills/kvm-in-container/LICENSE
+  - .claude/skills/kvm-in-container/SKILL.md
+  - .claude/skills/kvm-in-container/example/truenas-in-container-nix/README.md
+  - .claude/skills/kvm-in-container/example/truenas-in-container-nix/def.xml
+  - .claude/skills/kvm-in-container/example/truenas-in-container-nix/prep-image.sh
+  - .claude/skills/kvm-in-container/example/ubuntu-cloudimg-in-container-nix/README.md
+  - .claude/skills/kvm-in-container/example/ubuntu-cloudimg-in-container-nix/console_drive.py
+  - .claude/skills/kvm-in-container/example/ubuntu-cloudimg-in-container-nix/def.xml
+  - .claude/skills/kvm-in-container/example/ubuntu-cloudimg-in-container-nix/prep-image.sh
+  - .claude/skills/kvm-in-container/example/ubuntu-cloudimg-in-container-nix/seed/meta-data
+  - .claude/skills/kvm-in-container/example/ubuntu-cloudimg-in-container-nix/seed/user-data
+  - .claude/skills/kvm-in-container/example/ubuntu-cloudimg-in-container-nix/seed/vendor-data
+  - .claude/skills/kvm-in-container/helper/prep.sh
+  deployed_file_hashes:
+    .agents/skills/kvm-in-container/LICENSE: sha256:43b748a7ffd6f89808c4d672d8139926a67586756134d9b0d0aee2e9f8d97ca3
+    .agents/skills/kvm-in-container/SKILL.md: sha256:53a66d36ffe150675e07371e42baa125cbe4c557bd44968e4fc6aa0181ea2098
+    .agents/skills/kvm-in-container/example/truenas-in-container-nix/README.md: sha256:e656afa32a8b9f380e4f13cb6500abe04d02d2c5af2314fa468b8d6ecc806b1d
+    .agents/skills/kvm-in-container/example/truenas-in-container-nix/def.xml: sha256:35cae80d4d29058e5e965eb01585dde532da644fa7b8a30249db5ede4f9b6e47
+    .agents/skills/kvm-in-container/example/truenas-in-container-nix/prep-image.sh: sha256:e249e4c48902e9169e1ff639c11f5128e656bfa3b6f5541ab006f9958dffe033
+    .agents/skills/kvm-in-container/example/ubuntu-cloudimg-in-container-nix/README.md: sha256:edacf9f062efcfb4fbed8ab9edc1223795eca23a433b20c237b50d74d6fb2342
+    .agents/skills/kvm-in-container/example/ubuntu-cloudimg-in-container-nix/console_drive.py: sha256:c63e9ca01d396bd8a99aeecd2c2e9699fdfd29cf428f83fb5acad5b7561a03bf
+    .agents/skills/kvm-in-container/example/ubuntu-cloudimg-in-container-nix/def.xml: sha256:51c620457c0834b74987d12d379949da1569cf297d76a71b8a00281d90bdaa81
+    .agents/skills/kvm-in-container/example/ubuntu-cloudimg-in-container-nix/prep-image.sh: sha256:eb09c1a456e417683a7ff2f005e79d0fdd1340947984bf9b72979c7d5288d1a2
+    .agents/skills/kvm-in-container/example/ubuntu-cloudimg-in-container-nix/seed/meta-data: sha256:f146a39da6cc8ec8e9806d44b1a78690b1768f38eb9e3450dd1ec73a031c3d58
+    .agents/skills/kvm-in-container/example/ubuntu-cloudimg-in-container-nix/seed/user-data: sha256:9d48b022ff5fdc96f3fb135f2599175a783398e55038efe344c54a37d8371458
+    .agents/skills/kvm-in-container/example/ubuntu-cloudimg-in-container-nix/seed/vendor-data: sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+    .agents/skills/kvm-in-container/helper/prep.sh: sha256:7cac99498f26a1d9bc5bec2f4f7272dc47a8be9fba7906555e0d4ee28ae59448
+    .claude/skills/kvm-in-container/LICENSE: sha256:43b748a7ffd6f89808c4d672d8139926a67586756134d9b0d0aee2e9f8d97ca3
+    .claude/skills/kvm-in-container/SKILL.md: sha256:53a66d36ffe150675e07371e42baa125cbe4c557bd44968e4fc6aa0181ea2098
+    .claude/skills/kvm-in-container/example/truenas-in-container-nix/README.md: sha256:e656afa32a8b9f380e4f13cb6500abe04d02d2c5af2314fa468b8d6ecc806b1d
+    .claude/skills/kvm-in-container/example/truenas-in-container-nix/def.xml: sha256:35cae80d4d29058e5e965eb01585dde532da644fa7b8a30249db5ede4f9b6e47
+    .claude/skills/kvm-in-container/example/truenas-in-container-nix/prep-image.sh: sha256:e249e4c48902e9169e1ff639c11f5128e656bfa3b6f5541ab006f9958dffe033
+    .claude/skills/kvm-in-container/example/ubuntu-cloudimg-in-container-nix/README.md: sha256:edacf9f062efcfb4fbed8ab9edc1223795eca23a433b20c237b50d74d6fb2342
+    .claude/skills/kvm-in-container/example/ubuntu-cloudimg-in-container-nix/console_drive.py: sha256:c63e9ca01d396bd8a99aeecd2c2e9699fdfd29cf428f83fb5acad5b7561a03bf
+    .claude/skills/kvm-in-container/example/ubuntu-cloudimg-in-container-nix/def.xml: sha256:51c620457c0834b74987d12d379949da1569cf297d76a71b8a00281d90bdaa81
+    .claude/skills/kvm-in-container/example/ubuntu-cloudimg-in-container-nix/prep-image.sh: sha256:eb09c1a456e417683a7ff2f005e79d0fdd1340947984bf9b72979c7d5288d1a2
+    .claude/skills/kvm-in-container/example/ubuntu-cloudimg-in-container-nix/seed/meta-data: sha256:f146a39da6cc8ec8e9806d44b1a78690b1768f38eb9e3450dd1ec73a031c3d58
+    .claude/skills/kvm-in-container/example/ubuntu-cloudimg-in-container-nix/seed/user-data: sha256:9d48b022ff5fdc96f3fb135f2599175a783398e55038efe344c54a37d8371458
+    .claude/skills/kvm-in-container/example/ubuntu-cloudimg-in-container-nix/seed/vendor-data: sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+    .claude/skills/kvm-in-container/helper/prep.sh: sha256:7cac99498f26a1d9bc5bec2f4f7272dc47a8be9fba7906555e0d4ee28ae59448
+  content_hash: sha256:553d7059edb31a1fd56a86f8c2b36a63a7ebaa8af1451be495fc4c0e32ee0d03
+  carried_licenses:
+  - path: LICENSE
+    source: LICENSE
+    hash: sha256:43b748a7ffd6f89808c4d672d8139926a67586756134d9b0d0aee2e9f8d97ca3
+- repo_url: moonbitlang/skills
+  name: moonbit-skills
+  host: github.com
+  resolved_commit: cc5435cb236fb92b144ccd46773adfe5502a42c6
+  version: cc5435c
+  depth: 2
+  resolved_by: ngicks/agents-package
+  package_type: marketplace_plugin
+  deployed_files:
+  - .agents/skills/make-moonbit-c-bindings
+  - .agents/skills/make-moonbit-c-bindings/SKILL.md
+  - .agents/skills/make-moonbit-c-bindings/references/lifecycle-and-ownership.md
+  - .agents/skills/make-moonbit-c-bindings/references/testing-and-documentation.md
+  - .agents/skills/make-moonbit-c-bindings/references/vendoring-and-package-setup.md
+  - .agents/skills/make-moonbit-c-bindings/templates/README.mbt.md
+  - .agents/skills/make-moonbit-c-bindings/templates/api.mbt
+  - .agents/skills/make-moonbit-c-bindings/templates/ffi.mbt
+  - .agents/skills/make-moonbit-c-bindings/templates/moon.mod.json
+  - .agents/skills/make-moonbit-c-bindings/templates/moon.pkg
+  - .agents/skills/make-moonbit-c-bindings/templates/prepare.py
+  - .agents/skills/make-moonbit-c-bindings/templates/wrapper.c
+  - .agents/skills/moonbit-agent-guide
+  - .agents/skills/moonbit-agent-guide/.gitignore
+  - .agents/skills/moonbit-agent-guide/LICENSE
+  - .agents/skills/moonbit-agent-guide/README.md
+  - .agents/skills/moonbit-agent-guide/SKILL.mbt.md
+  - .agents/skills/moonbit-agent-guide/SKILL.md
+  - .agents/skills/moonbit-agent-guide/ide.md
+  - .agents/skills/moonbit-agent-guide/moon.mod
+  - .agents/skills/moonbit-agent-guide/moon.pkg
+  - .agents/skills/moonbit-agent-guide/references/advanced-moonbit-build.md
+  - .agents/skills/moonbit-agent-guide/references/moon.pkg
+  - .agents/skills/moonbit-agent-guide/references/moonbit-language-fundamentals.mbt.md
+  - .agents/skills/moonbit-agent-guide/references/moonbit-language-fundamentals.md
+  - .agents/skills/moonbit-c-binding
+  - .agents/skills/moonbit-c-binding/SKILL.md
+  - .agents/skills/moonbit-c-binding/references/asan-validation.md
+  - .agents/skills/moonbit-c-binding/references/callbacks.md
+  - .agents/skills/moonbit-c-binding/references/including-c-sources.md
+  - .agents/skills/moonbit-c-binding/references/ownership-and-memory.md
+  - .agents/skills/moonbit-c-binding/scripts/.gitignore
+  - .agents/skills/moonbit-c-binding/scripts/run-asan.py
+  - .agents/skills/moonbit-extract-spec-test
+  - .agents/skills/moonbit-extract-spec-test/SKILL.md
+  - .agents/skills/moonbit-orientation
+  - .agents/skills/moonbit-orientation/SKILL.md
+  - .agents/skills/moonbit-orientation/agents/openai.yaml
+  - .agents/skills/moonbit-orientation/references/answer-shapes.md
+  - .agents/skills/moonbit-orientation/references/capabilities-faq.md
+  - .agents/skills/moonbit-orientation/references/diagnostics-playbook.md
+  - .agents/skills/moonbit-orientation/references/idioms.md
+  - .agents/skills/moonbit-orientation/references/lookup-recipes.md
+  - .agents/skills/moonbit-orientation/references/mental-models.md
+  - .agents/skills/moonbit-orientation/references/question-routing.md
+  - .agents/skills/moonbit-orientation/references/source-map.md
+  - .agents/skills/moonbit-orientation/references/toolchain-map.md
+  - .agents/skills/moonbit-proof
+  - .agents/skills/moonbit-proof/SKILL.md
+  - .agents/skills/moonbit-proof/agents/openai.yaml
+  - .agents/skills/moonbit-refactoring
+  - .agents/skills/moonbit-refactoring/LICENSE
+  - .agents/skills/moonbit-refactoring/SKILL.md
+  - .agents/skills/moonbit-spec-test-development
+  - .agents/skills/moonbit-spec-test-development/SKILL.md
+  - .agents/skills/moonbit-spec-test-development/references/templates.md
+  - .agents/skills/ocaml2moonbit-migration
+  - .agents/skills/ocaml2moonbit-migration/SKILL.md
+  - .agents/skills/ocaml2moonbit-migration/agents/openai.yaml
+  deployed_file_hashes:
+    .agents/skills/make-moonbit-c-bindings/SKILL.md: sha256:61a2b1ab818193c8e42284b69aab806748d1bfcf16f81528ed6dd54a83aae1af
+    .agents/skills/make-moonbit-c-bindings/references/lifecycle-and-ownership.md: sha256:34023a2c3fc198dc02b2dae13273d47668cf08d60ed83b70bf4993682086cd32
+    .agents/skills/make-moonbit-c-bindings/references/testing-and-documentation.md: sha256:d2562441b6c771c245deffdfdbdbe2bbfa2b72112b30914189fd302a65a66755
+    .agents/skills/make-moonbit-c-bindings/references/vendoring-and-package-setup.md: sha256:a003dd759aca3c9a5a8761574dd831d62a6c7ec9a4655cf24f782e17a0c48d21
+    .agents/skills/make-moonbit-c-bindings/templates/README.mbt.md: sha256:b0c158eff993e38fa62560d5fe4ab19408ae5833b6cae730d27e86883e40b828
+    .agents/skills/make-moonbit-c-bindings/templates/api.mbt: sha256:cb85d0348b344d001138ecffc76daf217294caf57cbb0f21c2ff55bf880308a1
+    .agents/skills/make-moonbit-c-bindings/templates/ffi.mbt: sha256:ddbef591e3bd04e83bf0ef25c3d5b12e828a0b771e9505fe94ce804fc3d08f97
+    .agents/skills/make-moonbit-c-bindings/templates/moon.mod.json: sha256:12c9987293748d649fb15c2947e0b268c9e507110df66d7f5f3bd0a7ecb6571c
+    .agents/skills/make-moonbit-c-bindings/templates/moon.pkg: sha256:44d1c1ec1aa37d446cfd9fa6090efff8f969decc064b09d2fbf6b9e4fb56466a
+    .agents/skills/make-moonbit-c-bindings/templates/prepare.py: sha256:d80487aaf5be2615881dcaad62e85065174edf3098f6c14483825324a857932e
+    .agents/skills/make-moonbit-c-bindings/templates/wrapper.c: sha256:5b18337cca7239e761fbd25fc679b0e203c7a51abbb0b2ee0320e89b6bc2e37e
+    .agents/skills/moonbit-agent-guide/.gitignore: sha256:97b116407aa48739c4c4998946624901829597a836fc4f5d579dbc35bf6fdf73
+    .agents/skills/moonbit-agent-guide/LICENSE: sha256:cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30
+    .agents/skills/moonbit-agent-guide/README.md: sha256:56a0944128cadba7c4c21841763268496fbfddd7615e7bb44a77a5564704c166
+    .agents/skills/moonbit-agent-guide/SKILL.mbt.md: sha256:59155b1e6ffd2ab97a519489994517a545b2271812c1d8fce1f00188c593a5e8
+    .agents/skills/moonbit-agent-guide/SKILL.md: sha256:59155b1e6ffd2ab97a519489994517a545b2271812c1d8fce1f00188c593a5e8
+    .agents/skills/moonbit-agent-guide/ide.md: sha256:bdc03e023a72ed2d7d6b16e7bd5db53ba5de97be86286f449702203eb7aeb7d5
+    .agents/skills/moonbit-agent-guide/moon.mod: sha256:8520197e7455fc35c83c726efa0b02125362d5f12786f949c6685cd333fb621a
+    .agents/skills/moonbit-agent-guide/moon.pkg: sha256:dfb18e70edc1861432319891adaf5b99c80fb1f2673379dddd776f10c527c4ea
+    .agents/skills/moonbit-agent-guide/references/advanced-moonbit-build.md: sha256:ffb4b9b8bd1c106598e28d9ad1f878c4f2f49537223a0df6911a4ad7d24474a0
+    .agents/skills/moonbit-agent-guide/references/moon.pkg: sha256:bd9f6b2c7c9fe53cb56bb7ed3ef6b8a24fce51b41491a9a9b012e2f6f9522cb2
+    .agents/skills/moonbit-agent-guide/references/moonbit-language-fundamentals.mbt.md: sha256:4d1ba80c5415d52339671388ef174995310ada6181277279d228e1eaa3eac2ae
+    .agents/skills/moonbit-agent-guide/references/moonbit-language-fundamentals.md: sha256:4d1ba80c5415d52339671388ef174995310ada6181277279d228e1eaa3eac2ae
+    .agents/skills/moonbit-c-binding/SKILL.md: sha256:d71c8098d32e13abae19c2e453693882f075a6a7cd585508baa6554966a06dd1
+    .agents/skills/moonbit-c-binding/references/asan-validation.md: sha256:e97e1aeb3128d4adadbd984a19f6293d2adec54fd702e0e2adf02211c0d9679b
+    .agents/skills/moonbit-c-binding/references/callbacks.md: sha256:4e6d069579a15e7ab659b19a78512d10ca20d2cddc2a8d8a156e79b89935b8f0
+    .agents/skills/moonbit-c-binding/references/including-c-sources.md: sha256:f2b1b21b33725c0d1dca0570c89eac03bc47d0ae50ce3aa03ecaf8316352c620
+    .agents/skills/moonbit-c-binding/references/ownership-and-memory.md: sha256:ae9edde76380edd64f1550c034e2ff0cea6a18bceae70d9493dfaefc6df5fcc6
+    .agents/skills/moonbit-c-binding/scripts/.gitignore: sha256:32dae3052f331ee34d628ef535709b301259a45df7c7522c4d35dcf49873f00b
+    .agents/skills/moonbit-c-binding/scripts/run-asan.py: sha256:82970a5872cc9b0e109de0d52734de4bb925a7dead9c795aececae55184c3977
+    .agents/skills/moonbit-extract-spec-test/SKILL.md: sha256:ddbbfb3f5c5ccb1afa7774d69eb0af78f041999edec3cee453c2b5e1a2bdac1e
+    .agents/skills/moonbit-orientation/SKILL.md: sha256:7bfadabc647e95c0f21d4a9556811bc1b645a2f85ba5c46a0ee70495dab257ca
+    .agents/skills/moonbit-orientation/agents/openai.yaml: sha256:e42c9cb6bfc4bc1ff80468390fdb7967e9f9775a7dd70e822b74d9760619cbc4
+    .agents/skills/moonbit-orientation/references/answer-shapes.md: sha256:cd8b72364251d11c83ecef7263d01bd476d9945565ff16ae79322359bf5ff3ae
+    .agents/skills/moonbit-orientation/references/capabilities-faq.md: sha256:44915c408f865c4bf58d021738d776c1943b5fe729c00a678cbbc88732b28ecb
+    .agents/skills/moonbit-orientation/references/diagnostics-playbook.md: sha256:dfddd29c9bc2c5fea88cf9c9f643a138c1c4706bfc08ed0412203e5831b7264e
+    .agents/skills/moonbit-orientation/references/idioms.md: sha256:85138ecfd7ad406673831b8f7522293565334147e4b8db92c9922c26d9a7542a
+    .agents/skills/moonbit-orientation/references/lookup-recipes.md: sha256:863004fd55de4558ad16c93bf443083d12e23e736f95bb5801426f02e0b33a77
+    .agents/skills/moonbit-orientation/references/mental-models.md: sha256:eeffd2b260e2bca32c95645e539a8de7ca8202b95774fa44d8fb9cd6f5e5a079
+    .agents/skills/moonbit-orientation/references/question-routing.md: sha256:d57ef59af807b3f16b7d5b9277d27358e6dcd4b869cc95ebfd499165f8f4d8ca
+    .agents/skills/moonbit-orientation/references/source-map.md: sha256:dd469d3eac088d18968a0e3f4dd5f267273f08b462d4dea7369b785c4e6445ec
+    .agents/skills/moonbit-orientation/references/toolchain-map.md: sha256:f21c6108efd13f8d8135dbbf65cdbac0b2c0df5215918909a143018cbcffeea3
+    .agents/skills/moonbit-proof/SKILL.md: sha256:4d1279ea228784fe3d4eff10b08e376fcbefe2c52b05d387e09dda11ffbeb6e8
+    .agents/skills/moonbit-proof/agents/openai.yaml: sha256:208390f72805d5a96e3f92d82782da33d35a96e5fba340bdbd40073e56300d17
+    .agents/skills/moonbit-refactoring/LICENSE: sha256:6d5553ec65b9eccb13e341ee0d5d1eff15ef69c6b1374813f724997bf05d6c23
+    .agents/skills/moonbit-refactoring/SKILL.md: sha256:de37a86b93de4abde41e1e6c4809470cdbbf464827519b95d013c5cf46d5aabe
+    .agents/skills/moonbit-spec-test-development/SKILL.md: sha256:0b060a91c859b596d5398fbd2cd40f85022c71b53834143eaf741e7527844c2b
+    .agents/skills/moonbit-spec-test-development/references/templates.md: sha256:4e00df87b9e899236a0c1f9316dc21e6984027ff3edee433c927bd6ac5bfb608
+    .agents/skills/ocaml2moonbit-migration/SKILL.md: sha256:63e7d70677eee86f0ceba3a5aed7d9ff0d1597ba39b39808cafdaef21ce276d4
+    .agents/skills/ocaml2moonbit-migration/agents/openai.yaml: sha256:84496f8f729112384460715b14cfae43c164dd3c4a62c2bbf4c9a7fa0be3c35e
+  content_hash: sha256:d8f4828e78b6982e8bd2a9468f37db940f0106874708432dbef82d01bedf00b8
+  native_plugin:
+    name: moonbit-skills
+    root: .agents/plugins/moonbit-skills
+    fingerprint: sha256:6cc53b1c6afc54ac78909ece21a19ef080ae9f24a59a1b373f0884e75632f8cd
+    marketplace:
+      name: apm-p-07ce9c44
+      path: ./.agents/plugins
+  native_declared:
+  - claude
+- repo_url: ngicks/agents-package
+  name: agents-package-ngicks.moonbit.basics
+  host: github.com
+  resolved_commit: e62d389aff464d8a82c3fe81a468b7337df8b559
+  version: 1.0.0
+  virtual_path: vpkg/instructions/ngicks.moonbit.basics.instructions.md
+  is_virtual: true
+  depth: 2
+  resolved_by: ngicks/agents-package
+  content_hash: sha256:f78546b9311d95b8c98e22423ea202c3ad2ad1fd91328bbb1b5ffbb4f354503a
+  target_subset:
+  - codex
+deployments:
+- kind: project-relative
+  target: claude
+  value: .claude/skills/containerfile-edit
+  runtime: null
+  scope: project
+  owners:
+  - ngicks/agents-package/vpkg/skills/containerfile-edit
+  active_owner: ngicks/agents-package/vpkg/skills/containerfile-edit
+  content_hash: null
+- kind: project-relative
+  target: claude
+  value: .claude/skills/containerfile-edit/LICENSE
+  runtime: null
+  scope: project
+  owners:
+  - ngicks/agents-package/vpkg/skills/containerfile-edit
+  active_owner: ngicks/agents-package/vpkg/skills/containerfile-edit
+  content_hash: sha256:43b748a7ffd6f89808c4d672d8139926a67586756134d9b0d0aee2e9f8d97ca3
+- kind: project-relative
+  target: claude
+  value: .claude/skills/containerfile-edit/SKILL.md
+  runtime: null
+  scope: project
+  owners:
+  - ngicks/agents-package/vpkg/skills/containerfile-edit
+  active_owner: ngicks/agents-package/vpkg/skills/containerfile-edit
+  content_hash: sha256:53d32ad4c583c0e0deace402dfeeb2663e12d13a8bb802a7c3e6910a67b51565
+- kind: project-relative
+  target: claude
+  value: .claude/skills/containerfile-edit/evals/evals.json
+  runtime: null
+  scope: project
+  owners:
+  - ngicks/agents-package/vpkg/skills/containerfile-edit
+  active_owner: ngicks/agents-package/vpkg/skills/containerfile-edit
+  content_hash: sha256:4a66e8463e7671f4f7037fa6b5e63ad9fb7bcf6f17c11e9e6b24e760c8c984d6
+- kind: project-relative
+  target: claude
+  value: .claude/skills/containerfile-edit/evals/files/baked-user/Containerfile
+  runtime: null
+  scope: project
+  owners:
+  - ngicks/agents-package/vpkg/skills/containerfile-edit
+  active_owner: ngicks/agents-package/vpkg/skills/containerfile-edit
+  content_hash: sha256:2268c1bb9c7ee7cb824508a74d420e566e862922cf523a655157d7581f89c3a5
+- kind: project-relative
+  target: claude
+  value: .claude/skills/containerfile-edit/evals/files/baked-user/go.mod
+  runtime: null
+  scope: project
+  owners:
+  - ngicks/agents-package/vpkg/skills/containerfile-edit
+  active_owner: ngicks/agents-package/vpkg/skills/containerfile-edit
+  content_hash: sha256:323ddf782bb2a83c3c3ba7d34a758435f1fd61b5533a734df9d59b4eeb9c227f
+- kind: project-relative
+  target: claude
+  value: .claude/skills/containerfile-edit/evals/files/baked-user/main.go
+  runtime: null
+  scope: project
+  owners:
+  - ngicks/agents-package/vpkg/skills/containerfile-edit
+  active_owner: ngicks/agents-package/vpkg/skills/containerfile-edit
+  content_hash: sha256:fc3c41bf3de8295fc920f7da4ed98e3772bf5a849cc335722d6e33b405160908
+- kind: project-relative
+  target: claude
+  value: .claude/skills/containerfile-edit/evals/files/cache/Containerfile
+  runtime: null
+  scope: project
+  owners:
+  - ngicks/agents-package/vpkg/skills/containerfile-edit
+  active_owner: ngicks/agents-package/vpkg/skills/containerfile-edit
+  content_hash: sha256:2ca41405484740af92c3a0326e78ca8055c5851a2628ee0c959f8ae79eb1f0c3
+- kind: project-relative
+  target: claude
+  value: .claude/skills/containerfile-edit/evals/files/cache/index.js
+  runtime: null
+  scope: project
+  owners:
+  - ngicks/agents-package/vpkg/skills/containerfile-edit
+  active_owner: ngicks/agents-package/vpkg/skills/containerfile-edit
+  content_hash: sha256:fa52b8e078092cc89faa9082ae9e2a2ff2f0cbe2411addfa6e0d589827e024d7
+- kind: project-relative
+  target: claude
+  value: .claude/skills/containerfile-edit/evals/files/cache/package-lock.json
+  runtime: null
+  scope: project
+  owners:
+  - ngicks/agents-package/vpkg/skills/containerfile-edit
+  active_owner: ngicks/agents-package/vpkg/skills/containerfile-edit
+  content_hash: sha256:13554b1219f607ddb41f6704062d0e10d0a5562c4024d3a6ef0fb6f67f7370f3
+- kind: project-relative
+  target: claude
+  value: .claude/skills/containerfile-edit/evals/files/cache/package.json
+  runtime: null
+  scope: project
+  owners:
+  - ngicks/agents-package/vpkg/skills/containerfile-edit
+  active_owner: ngicks/agents-package/vpkg/skills/containerfile-edit
+  content_hash: sha256:057b245a3c9d8ecc00658fcd504c0d46b0dffa2272066b5e922afdfc4a420b22
+- kind: project-relative
+  target: claude
+  value: .claude/skills/containerfile-edit/evals/files/corp-ca/Containerfile
+  runtime: null
+  scope: project
+  owners:
+  - ngicks/agents-package/vpkg/skills/containerfile-edit
+  active_owner: ngicks/agents-package/vpkg/skills/containerfile-edit
+  content_hash: sha256:0014d3d5950fb8e58ca401332d561165af281104c07a99b36df45ddbd2d878f1
+- kind: project-relative
+  target: claude
+  value: .claude/skills/containerfile-edit/evals/files/corp-ca/corp-ca.pem
+  runtime: null
+  scope: project
+  owners:
+  - ngicks/agents-package/vpkg/skills/containerfile-edit
+  active_owner: ngicks/agents-package/vpkg/skills/containerfile-edit
+  content_hash: sha256:e062c8b848c8b5342515f4bd9c9d4fb067413cdcc43741feaa4b5849c24845ed
+- kind: project-relative
+  target: claude
+  value: .claude/skills/containerfile-edit/evals/files/corp-ca/go.mod
+  runtime: null
+  scope: project
+  owners:
+  - ngicks/agents-package/vpkg/skills/containerfile-edit
+  active_owner: ngicks/agents-package/vpkg/skills/containerfile-edit
+  content_hash: sha256:1f1c6d215e6d299d51441caf45fc562412b54b72c08cbefd44ed6b9487fed809
+- kind: project-relative
+  target: claude
+  value: .claude/skills/containerfile-edit/evals/files/corp-ca/main.go
+  runtime: null
+  scope: project
+  owners:
+  - ngicks/agents-package/vpkg/skills/containerfile-edit
+  active_owner: ngicks/agents-package/vpkg/skills/containerfile-edit
+  content_hash: sha256:fc3c41bf3de8295fc920f7da4ed98e3772bf5a849cc335722d6e33b405160908
+- kind: project-relative
+  target: claude
+  value: .claude/skills/containerfile-edit/evals/files/go-service/go.mod
+  runtime: null
+  scope: project
+  owners:
+  - ngicks/agents-package/vpkg/skills/containerfile-edit
+  active_owner: ngicks/agents-package/vpkg/skills/containerfile-edit
+  content_hash: sha256:c0743f6822f362049b1b56e4a4c5ed29916dd7d492ad513900d4273817efe474
+- kind: project-relative
+  target: claude
+  value: .claude/skills/containerfile-edit/evals/files/go-service/main.go
+  runtime: null
+  scope: project
+  owners:
+  - ngicks/agents-package/vpkg/skills/containerfile-edit
+  active_owner: ngicks/agents-package/vpkg/skills/containerfile-edit
+  content_hash: sha256:fde993346a636c692bf2c00ddaa4bc8ed0bbd532d0df6fff220a1e1b956adc76
+- kind: project-relative
+  target: claude
+  value: .claude/skills/containerfile-edit/evals/files/monorepo/Containerfile
+  runtime: null
+  scope: project
+  owners:
+  - ngicks/agents-package/vpkg/skills/containerfile-edit
+  active_owner: ngicks/agents-package/vpkg/skills/containerfile-edit
+  content_hash: sha256:f3d10ad0e7e93b3e896ea9286bc6ce1f3ccea7fd6f19ca34c596f911ff47334d
+- kind: project-relative
+  target: claude
+  value: .claude/skills/containerfile-edit/evals/files/monorepo/cmd/api/main.go
+  runtime: null
+  scope: project
+  owners:
+  - ngicks/agents-package/vpkg/skills/containerfile-edit
+  active_owner: ngicks/agents-package/vpkg/skills/containerfile-edit
+  content_hash: sha256:48baae69c895763b4c1c64101194d34bf9019fa22770e055c555112e398f25bc
+- kind: project-relative
+  target: claude
+  value: .claude/skills/containerfile-edit/evals/files/monorepo/go.mod
+  runtime: null
+  scope: project
+  owners:
+  - ngicks/agents-package/vpkg/skills/containerfile-edit
+  active_owner: ngicks/agents-package/vpkg/skills/containerfile-edit
+  content_hash: sha256:3313a2d2007027e5db9516471d64a70ed464b1b37c7f03e2557ac2d53cd2f917
+- kind: project-relative
+  target: claude
+  value: .claude/skills/containerfile-edit/evals/files/monorepo/internal/auth/auth.go
+  runtime: null
+  scope: project
+  owners:
+  - ngicks/agents-package/vpkg/skills/containerfile-edit
+  active_owner: ngicks/agents-package/vpkg/skills/containerfile-edit
+  content_hash: sha256:0de9e49c283a41cf9682bc9ab8484f01d46e6e8a6277abf8f85c21db8d038071
+- kind: project-relative
+  target: claude
+  value: .claude/skills/containerfile-edit/evals/files/monorepo/internal/metrics/metrics.go
+  runtime: null
+  scope: project
+  owners:
+  - ngicks/agents-package/vpkg/skills/containerfile-edit
+  active_owner: ngicks/agents-package/vpkg/skills/containerfile-edit
+  content_hash: sha256:9cbac73b7801795ad659675db63e672a5eca01fe8686805b3d5faab1b5f93958
+- kind: project-relative
+  target: claude
+  value: .claude/skills/containerfile-edit/evals/files/monorepo/internal/store/store.go
+  runtime: null
+  scope: project
+  owners:
+  - ngicks/agents-package/vpkg/skills/containerfile-edit
+  active_owner: ngicks/agents-package/vpkg/skills/containerfile-edit
+  content_hash: sha256:dae8270871716914caed4e18cb6f826a075b46245f5e4a451d9bd3bfb17971be
+- kind: project-relative
+  target: claude
+  value: .claude/skills/containerfile-edit/evals/files/node-app/index.js
+  runtime: null
+  scope: project
+  owners:
+  - ngicks/agents-package/vpkg/skills/containerfile-edit
+  active_owner: ngicks/agents-package/vpkg/skills/containerfile-edit
+  content_hash: sha256:fa52b8e078092cc89faa9082ae9e2a2ff2f0cbe2411addfa6e0d589827e024d7
+- kind: project-relative
+  target: claude
+  value: .claude/skills/containerfile-edit/evals/files/node-app/package-lock.json
+  runtime: null
+  scope: project
+  owners:
+  - ngicks/agents-package/vpkg/skills/containerfile-edit
+  active_owner: ngicks/agents-package/vpkg/skills/containerfile-edit
+  content_hash: sha256:5f0e1e5a4b4f214483ba255f0dca48c705ebd4bf35e0b1d201a190b1842ae3ae
+- kind: project-relative
+  target: claude
+  value: .claude/skills/containerfile-edit/evals/files/node-app/package.json
+  runtime: null
+  scope: project
+  owners:
+  - ngicks/agents-package/vpkg/skills/containerfile-edit
+  active_owner: ngicks/agents-package/vpkg/skills/containerfile-edit
+  content_hash: sha256:fda911caa84213cfb6cd9fe856b05012acc9746b522ae3f8a9c955eb501bae2f
+- kind: project-relative
+  target: claude
+  value: .claude/skills/containerfile-edit/evals/files/portability/Containerfile
+  runtime: null
+  scope: project
+  owners:
+  - ngicks/agents-package/vpkg/skills/containerfile-edit
+  active_owner: ngicks/agents-package/vpkg/skills/containerfile-edit
+  content_hash: sha256:e425b0c71be09f679a530ce31d02c6915bedf1a847c6d74735bff0de5773fd9e
+- kind: project-relative
+  target: claude
+  value: .claude/skills/containerfile-edit/evals/files/portability/index.js
+  runtime: null
+  scope: project
+  owners:
+  - ngicks/agents-package/vpkg/skills/containerfile-edit
+  active_owner: ngicks/agents-package/vpkg/skills/containerfile-edit
+  content_hash: sha256:a3ac43e8893f37b59b2261e87ea3d7b071afa0d85b975268632e5b97e763be08
+- kind: project-relative
+  target: claude
+  value: .claude/skills/containerfile-edit/evals/files/portability/package-lock.json
+  runtime: null
+  scope: project
+  owners:
+  - ngicks/agents-package/vpkg/skills/containerfile-edit
+  active_owner: ngicks/agents-package/vpkg/skills/containerfile-edit
+  content_hash: sha256:a463f2e5cdcb845c3e55e038b36fb99f05f6e9984db7833b205222e7a6897b1f
+- kind: project-relative
+  target: claude
+  value: .claude/skills/containerfile-edit/evals/files/portability/package.json
+  runtime: null
+  scope: project
+  owners:
+  - ngicks/agents-package/vpkg/skills/containerfile-edit
+  active_owner: ngicks/agents-package/vpkg/skills/containerfile-edit
+  content_hash: sha256:30369bd57877505643d70c406297b4263d17b205b9baef9de411a4e6d8a9d2e3
+- kind: project-relative
+  target: claude
+  value: .claude/skills/containerfile-edit/languages/go.md
+  runtime: null
+  scope: project
+  owners:
+  - ngicks/agents-package/vpkg/skills/containerfile-edit
+  active_owner: ngicks/agents-package/vpkg/skills/containerfile-edit
+  content_hash: sha256:c39068a8c788338ebfb82a064d82c4a4bec3da109f0f7beaa0f9325c1075caf4
+- kind: project-relative
+  target: claude
+  value: .claude/skills/kvm-in-container
+  runtime: null
+  scope: project
+  owners:
+  - ngicks/agents-package/vpkg/skills/kvm-in-container
+  active_owner: ngicks/agents-package/vpkg/skills/kvm-in-container
+  content_hash: null
+- kind: project-relative
+  target: claude
+  value: .claude/skills/kvm-in-container/LICENSE
+  runtime: null
+  scope: project
+  owners:
+  - ngicks/agents-package/vpkg/skills/kvm-in-container
+  active_owner: ngicks/agents-package/vpkg/skills/kvm-in-container
+  content_hash: sha256:43b748a7ffd6f89808c4d672d8139926a67586756134d9b0d0aee2e9f8d97ca3
+- kind: project-relative
+  target: claude
+  value: .claude/skills/kvm-in-container/SKILL.md
+  runtime: null
+  scope: project
+  owners:
+  - ngicks/agents-package/vpkg/skills/kvm-in-container
+  active_owner: ngicks/agents-package/vpkg/skills/kvm-in-container
+  content_hash: sha256:53a66d36ffe150675e07371e42baa125cbe4c557bd44968e4fc6aa0181ea2098
+- kind: project-relative
+  target: claude
+  value: .claude/skills/kvm-in-container/example/truenas-in-container-nix/README.md
+  runtime: null
+  scope: project
+  owners:
+  - ngicks/agents-package/vpkg/skills/kvm-in-container
+  active_owner: ngicks/agents-package/vpkg/skills/kvm-in-container
+  content_hash: sha256:e656afa32a8b9f380e4f13cb6500abe04d02d2c5af2314fa468b8d6ecc806b1d
+- kind: project-relative
+  target: claude
+  value: .claude/skills/kvm-in-container/example/truenas-in-container-nix/def.xml
+  runtime: null
+  scope: project
+  owners:
+  - ngicks/agents-package/vpkg/skills/kvm-in-container
+  active_owner: ngicks/agents-package/vpkg/skills/kvm-in-container
+  content_hash: sha256:35cae80d4d29058e5e965eb01585dde532da644fa7b8a30249db5ede4f9b6e47
+- kind: project-relative
+  target: claude
+  value: .claude/skills/kvm-in-container/example/truenas-in-container-nix/prep-image.sh
+  runtime: null
+  scope: project
+  owners:
+  - ngicks/agents-package/vpkg/skills/kvm-in-container
+  active_owner: ngicks/agents-package/vpkg/skills/kvm-in-container
+  content_hash: sha256:e249e4c48902e9169e1ff639c11f5128e656bfa3b6f5541ab006f9958dffe033
+- kind: project-relative
+  target: claude
+  value: .claude/skills/kvm-in-container/example/ubuntu-cloudimg-in-container-nix/README.md
+  runtime: null
+  scope: project
+  owners:
+  - ngicks/agents-package/vpkg/skills/kvm-in-container
+  active_owner: ngicks/agents-package/vpkg/skills/kvm-in-container
+  content_hash: sha256:edacf9f062efcfb4fbed8ab9edc1223795eca23a433b20c237b50d74d6fb2342
+- kind: project-relative
+  target: claude
+  value: .claude/skills/kvm-in-container/example/ubuntu-cloudimg-in-container-nix/console_drive.py
+  runtime: null
+  scope: project
+  owners:
+  - ngicks/agents-package/vpkg/skills/kvm-in-container
+  active_owner: ngicks/agents-package/vpkg/skills/kvm-in-container
+  content_hash: sha256:c63e9ca01d396bd8a99aeecd2c2e9699fdfd29cf428f83fb5acad5b7561a03bf
+- kind: project-relative
+  target: claude
+  value: .claude/skills/kvm-in-container/example/ubuntu-cloudimg-in-container-nix/def.xml
+  runtime: null
+  scope: project
+  owners:
+  - ngicks/agents-package/vpkg/skills/kvm-in-container
+  active_owner: ngicks/agents-package/vpkg/skills/kvm-in-container
+  content_hash: sha256:51c620457c0834b74987d12d379949da1569cf297d76a71b8a00281d90bdaa81
+- kind: project-relative
+  target: claude
+  value: .claude/skills/kvm-in-container/example/ubuntu-cloudimg-in-container-nix/prep-image.sh
+  runtime: null
+  scope: project
+  owners:
+  - ngicks/agents-package/vpkg/skills/kvm-in-container
+  active_owner: ngicks/agents-package/vpkg/skills/kvm-in-container
+  content_hash: sha256:eb09c1a456e417683a7ff2f005e79d0fdd1340947984bf9b72979c7d5288d1a2
+- kind: project-relative
+  target: claude
+  value: .claude/skills/kvm-in-container/example/ubuntu-cloudimg-in-container-nix/seed/meta-data
+  runtime: null
+  scope: project
+  owners:
+  - ngicks/agents-package/vpkg/skills/kvm-in-container
+  active_owner: ngicks/agents-package/vpkg/skills/kvm-in-container
+  content_hash: sha256:f146a39da6cc8ec8e9806d44b1a78690b1768f38eb9e3450dd1ec73a031c3d58
+- kind: project-relative
+  target: claude
+  value: .claude/skills/kvm-in-container/example/ubuntu-cloudimg-in-container-nix/seed/user-data
+  runtime: null
+  scope: project
+  owners:
+  - ngicks/agents-package/vpkg/skills/kvm-in-container
+  active_owner: ngicks/agents-package/vpkg/skills/kvm-in-container
+  content_hash: sha256:9d48b022ff5fdc96f3fb135f2599175a783398e55038efe344c54a37d8371458
+- kind: project-relative
+  target: claude
+  value: .claude/skills/kvm-in-container/example/ubuntu-cloudimg-in-container-nix/seed/vendor-data
+  runtime: null
+  scope: project
+  owners:
+  - ngicks/agents-package/vpkg/skills/kvm-in-container
+  active_owner: ngicks/agents-package/vpkg/skills/kvm-in-container
+  content_hash: sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+- kind: project-relative
+  target: claude
+  value: .claude/skills/kvm-in-container/helper/prep.sh
+  runtime: null
+  scope: project
+  owners:
+  - ngicks/agents-package/vpkg/skills/kvm-in-container
+  active_owner: ngicks/agents-package/vpkg/skills/kvm-in-container
+  content_hash: sha256:7cac99498f26a1d9bc5bec2f4f7272dc47a8be9fba7906555e0d4ee28ae59448
+- kind: project-relative
+  target: codex
+  value: .agents/skills/containerfile-edit
+  runtime: null
+  scope: project
+  owners:
+  - ngicks/agents-package/vpkg/skills/containerfile-edit
+  active_owner: ngicks/agents-package/vpkg/skills/containerfile-edit
+  content_hash: null
+- kind: project-relative
+  target: codex
+  value: .agents/skills/containerfile-edit/LICENSE
+  runtime: null
+  scope: project
+  owners:
+  - ngicks/agents-package/vpkg/skills/containerfile-edit
+  active_owner: ngicks/agents-package/vpkg/skills/containerfile-edit
+  content_hash: sha256:43b748a7ffd6f89808c4d672d8139926a67586756134d9b0d0aee2e9f8d97ca3
+- kind: project-relative
+  target: codex
+  value: .agents/skills/containerfile-edit/SKILL.md
+  runtime: null
+  scope: project
+  owners:
+  - ngicks/agents-package/vpkg/skills/containerfile-edit
+  active_owner: ngicks/agents-package/vpkg/skills/containerfile-edit
+  content_hash: sha256:53d32ad4c583c0e0deace402dfeeb2663e12d13a8bb802a7c3e6910a67b51565
+- kind: project-relative
+  target: codex
+  value: .agents/skills/containerfile-edit/evals/evals.json
+  runtime: null
+  scope: project
+  owners:
+  - ngicks/agents-package/vpkg/skills/containerfile-edit
+  active_owner: ngicks/agents-package/vpkg/skills/containerfile-edit
+  content_hash: sha256:4a66e8463e7671f4f7037fa6b5e63ad9fb7bcf6f17c11e9e6b24e760c8c984d6
+- kind: project-relative
+  target: codex
+  value: .agents/skills/containerfile-edit/evals/files/baked-user/Containerfile
+  runtime: null
+  scope: project
+  owners:
+  - ngicks/agents-package/vpkg/skills/containerfile-edit
+  active_owner: ngicks/agents-package/vpkg/skills/containerfile-edit
+  content_hash: sha256:2268c1bb9c7ee7cb824508a74d420e566e862922cf523a655157d7581f89c3a5
+- kind: project-relative
+  target: codex
+  value: .agents/skills/containerfile-edit/evals/files/baked-user/go.mod
+  runtime: null
+  scope: project
+  owners:
+  - ngicks/agents-package/vpkg/skills/containerfile-edit
+  active_owner: ngicks/agents-package/vpkg/skills/containerfile-edit
+  content_hash: sha256:323ddf782bb2a83c3c3ba7d34a758435f1fd61b5533a734df9d59b4eeb9c227f
+- kind: project-relative
+  target: codex
+  value: .agents/skills/containerfile-edit/evals/files/baked-user/main.go
+  runtime: null
+  scope: project
+  owners:
+  - ngicks/agents-package/vpkg/skills/containerfile-edit
+  active_owner: ngicks/agents-package/vpkg/skills/containerfile-edit
+  content_hash: sha256:fc3c41bf3de8295fc920f7da4ed98e3772bf5a849cc335722d6e33b405160908
+- kind: project-relative
+  target: codex
+  value: .agents/skills/containerfile-edit/evals/files/cache/Containerfile
+  runtime: null
+  scope: project
+  owners:
+  - ngicks/agents-package/vpkg/skills/containerfile-edit
+  active_owner: ngicks/agents-package/vpkg/skills/containerfile-edit
+  content_hash: sha256:2ca41405484740af92c3a0326e78ca8055c5851a2628ee0c959f8ae79eb1f0c3
+- kind: project-relative
+  target: codex
+  value: .agents/skills/containerfile-edit/evals/files/cache/index.js
+  runtime: null
+  scope: project
+  owners:
+  - ngicks/agents-package/vpkg/skills/containerfile-edit
+  active_owner: ngicks/agents-package/vpkg/skills/containerfile-edit
+  content_hash: sha256:fa52b8e078092cc89faa9082ae9e2a2ff2f0cbe2411addfa6e0d589827e024d7
+- kind: project-relative
+  target: codex
+  value: .agents/skills/containerfile-edit/evals/files/cache/package-lock.json
+  runtime: null
+  scope: project
+  owners:
+  - ngicks/agents-package/vpkg/skills/containerfile-edit
+  active_owner: ngicks/agents-package/vpkg/skills/containerfile-edit
+  content_hash: sha256:13554b1219f607ddb41f6704062d0e10d0a5562c4024d3a6ef0fb6f67f7370f3
+- kind: project-relative
+  target: codex
+  value: .agents/skills/containerfile-edit/evals/files/cache/package.json
+  runtime: null
+  scope: project
+  owners:
+  - ngicks/agents-package/vpkg/skills/containerfile-edit
+  active_owner: ngicks/agents-package/vpkg/skills/containerfile-edit
+  content_hash: sha256:057b245a3c9d8ecc00658fcd504c0d46b0dffa2272066b5e922afdfc4a420b22
+- kind: project-relative
+  target: codex
+  value: .agents/skills/containerfile-edit/evals/files/corp-ca/Containerfile
+  runtime: null
+  scope: project
+  owners:
+  - ngicks/agents-package/vpkg/skills/containerfile-edit
+  active_owner: ngicks/agents-package/vpkg/skills/containerfile-edit
+  content_hash: sha256:0014d3d5950fb8e58ca401332d561165af281104c07a99b36df45ddbd2d878f1
+- kind: project-relative
+  target: codex
+  value: .agents/skills/containerfile-edit/evals/files/corp-ca/corp-ca.pem
+  runtime: null
+  scope: project
+  owners:
+  - ngicks/agents-package/vpkg/skills/containerfile-edit
+  active_owner: ngicks/agents-package/vpkg/skills/containerfile-edit
+  content_hash: sha256:e062c8b848c8b5342515f4bd9c9d4fb067413cdcc43741feaa4b5849c24845ed
+- kind: project-relative
+  target: codex
+  value: .agents/skills/containerfile-edit/evals/files/corp-ca/go.mod
+  runtime: null
+  scope: project
+  owners:
+  - ngicks/agents-package/vpkg/skills/containerfile-edit
+  active_owner: ngicks/agents-package/vpkg/skills/containerfile-edit
+  content_hash: sha256:1f1c6d215e6d299d51441caf45fc562412b54b72c08cbefd44ed6b9487fed809
+- kind: project-relative
+  target: codex
+  value: .agents/skills/containerfile-edit/evals/files/corp-ca/main.go
+  runtime: null
+  scope: project
+  owners:
+  - ngicks/agents-package/vpkg/skills/containerfile-edit
+  active_owner: ngicks/agents-package/vpkg/skills/containerfile-edit
+  content_hash: sha256:fc3c41bf3de8295fc920f7da4ed98e3772bf5a849cc335722d6e33b405160908
+- kind: project-relative
+  target: codex
+  value: .agents/skills/containerfile-edit/evals/files/go-service/go.mod
+  runtime: null
+  scope: project
+  owners:
+  - ngicks/agents-package/vpkg/skills/containerfile-edit
+  active_owner: ngicks/agents-package/vpkg/skills/containerfile-edit
+  content_hash: sha256:c0743f6822f362049b1b56e4a4c5ed29916dd7d492ad513900d4273817efe474
+- kind: project-relative
+  target: codex
+  value: .agents/skills/containerfile-edit/evals/files/go-service/main.go
+  runtime: null
+  scope: project
+  owners:
+  - ngicks/agents-package/vpkg/skills/containerfile-edit
+  active_owner: ngicks/agents-package/vpkg/skills/containerfile-edit
+  content_hash: sha256:fde993346a636c692bf2c00ddaa4bc8ed0bbd532d0df6fff220a1e1b956adc76
+- kind: project-relative
+  target: codex
+  value: .agents/skills/containerfile-edit/evals/files/monorepo/Containerfile
+  runtime: null
+  scope: project
+  owners:
+  - ngicks/agents-package/vpkg/skills/containerfile-edit
+  active_owner: ngicks/agents-package/vpkg/skills/containerfile-edit
+  content_hash: sha256:f3d10ad0e7e93b3e896ea9286bc6ce1f3ccea7fd6f19ca34c596f911ff47334d
+- kind: project-relative
+  target: codex
+  value: .agents/skills/containerfile-edit/evals/files/monorepo/cmd/api/main.go
+  runtime: null
+  scope: project
+  owners:
+  - ngicks/agents-package/vpkg/skills/containerfile-edit
+  active_owner: ngicks/agents-package/vpkg/skills/containerfile-edit
+  content_hash: sha256:48baae69c895763b4c1c64101194d34bf9019fa22770e055c555112e398f25bc
+- kind: project-relative
+  target: codex
+  value: .agents/skills/containerfile-edit/evals/files/monorepo/go.mod
+  runtime: null
+  scope: project
+  owners:
+  - ngicks/agents-package/vpkg/skills/containerfile-edit
+  active_owner: ngicks/agents-package/vpkg/skills/containerfile-edit
+  content_hash: sha256:3313a2d2007027e5db9516471d64a70ed464b1b37c7f03e2557ac2d53cd2f917
+- kind: project-relative
+  target: codex
+  value: .agents/skills/containerfile-edit/evals/files/monorepo/internal/auth/auth.go
+  runtime: null
+  scope: project
+  owners:
+  - ngicks/agents-package/vpkg/skills/containerfile-edit
+  active_owner: ngicks/agents-package/vpkg/skills/containerfile-edit
+  content_hash: sha256:0de9e49c283a41cf9682bc9ab8484f01d46e6e8a6277abf8f85c21db8d038071
+- kind: project-relative
+  target: codex
+  value: .agents/skills/containerfile-edit/evals/files/monorepo/internal/metrics/metrics.go
+  runtime: null
+  scope: project
+  owners:
+  - ngicks/agents-package/vpkg/skills/containerfile-edit
+  active_owner: ngicks/agents-package/vpkg/skills/containerfile-edit
+  content_hash: sha256:9cbac73b7801795ad659675db63e672a5eca01fe8686805b3d5faab1b5f93958
+- kind: project-relative
+  target: codex
+  value: .agents/skills/containerfile-edit/evals/files/monorepo/internal/store/store.go
+  runtime: null
+  scope: project
+  owners:
+  - ngicks/agents-package/vpkg/skills/containerfile-edit
+  active_owner: ngicks/agents-package/vpkg/skills/containerfile-edit
+  content_hash: sha256:dae8270871716914caed4e18cb6f826a075b46245f5e4a451d9bd3bfb17971be
+- kind: project-relative
+  target: codex
+  value: .agents/skills/containerfile-edit/evals/files/node-app/index.js
+  runtime: null
+  scope: project
+  owners:
+  - ngicks/agents-package/vpkg/skills/containerfile-edit
+  active_owner: ngicks/agents-package/vpkg/skills/containerfile-edit
+  content_hash: sha256:fa52b8e078092cc89faa9082ae9e2a2ff2f0cbe2411addfa6e0d589827e024d7
+- kind: project-relative
+  target: codex
+  value: .agents/skills/containerfile-edit/evals/files/node-app/package-lock.json
+  runtime: null
+  scope: project
+  owners:
+  - ngicks/agents-package/vpkg/skills/containerfile-edit
+  active_owner: ngicks/agents-package/vpkg/skills/containerfile-edit
+  content_hash: sha256:5f0e1e5a4b4f214483ba255f0dca48c705ebd4bf35e0b1d201a190b1842ae3ae
+- kind: project-relative
+  target: codex
+  value: .agents/skills/containerfile-edit/evals/files/node-app/package.json
+  runtime: null
+  scope: project
+  owners:
+  - ngicks/agents-package/vpkg/skills/containerfile-edit
+  active_owner: ngicks/agents-package/vpkg/skills/containerfile-edit
+  content_hash: sha256:fda911caa84213cfb6cd9fe856b05012acc9746b522ae3f8a9c955eb501bae2f
+- kind: project-relative
+  target: codex
+  value: .agents/skills/containerfile-edit/evals/files/portability/Containerfile
+  runtime: null
+  scope: project
+  owners:
+  - ngicks/agents-package/vpkg/skills/containerfile-edit
+  active_owner: ngicks/agents-package/vpkg/skills/containerfile-edit
+  content_hash: sha256:e425b0c71be09f679a530ce31d02c6915bedf1a847c6d74735bff0de5773fd9e
+- kind: project-relative
+  target: codex
+  value: .agents/skills/containerfile-edit/evals/files/portability/index.js
+  runtime: null
+  scope: project
+  owners:
+  - ngicks/agents-package/vpkg/skills/containerfile-edit
+  active_owner: ngicks/agents-package/vpkg/skills/containerfile-edit
+  content_hash: sha256:a3ac43e8893f37b59b2261e87ea3d7b071afa0d85b975268632e5b97e763be08
+- kind: project-relative
+  target: codex
+  value: .agents/skills/containerfile-edit/evals/files/portability/package-lock.json
+  runtime: null
+  scope: project
+  owners:
+  - ngicks/agents-package/vpkg/skills/containerfile-edit
+  active_owner: ngicks/agents-package/vpkg/skills/containerfile-edit
+  content_hash: sha256:a463f2e5cdcb845c3e55e038b36fb99f05f6e9984db7833b205222e7a6897b1f
+- kind: project-relative
+  target: codex
+  value: .agents/skills/containerfile-edit/evals/files/portability/package.json
+  runtime: null
+  scope: project
+  owners:
+  - ngicks/agents-package/vpkg/skills/containerfile-edit
+  active_owner: ngicks/agents-package/vpkg/skills/containerfile-edit
+  content_hash: sha256:30369bd57877505643d70c406297b4263d17b205b9baef9de411a4e6d8a9d2e3
+- kind: project-relative
+  target: codex
+  value: .agents/skills/containerfile-edit/languages/go.md
+  runtime: null
+  scope: project
+  owners:
+  - ngicks/agents-package/vpkg/skills/containerfile-edit
+  active_owner: ngicks/agents-package/vpkg/skills/containerfile-edit
+  content_hash: sha256:c39068a8c788338ebfb82a064d82c4a4bec3da109f0f7beaa0f9325c1075caf4
+- kind: project-relative
+  target: codex
+  value: .agents/skills/kvm-in-container
+  runtime: null
+  scope: project
+  owners:
+  - ngicks/agents-package/vpkg/skills/kvm-in-container
+  active_owner: ngicks/agents-package/vpkg/skills/kvm-in-container
+  content_hash: null
+- kind: project-relative
+  target: codex
+  value: .agents/skills/kvm-in-container/LICENSE
+  runtime: null
+  scope: project
+  owners:
+  - ngicks/agents-package/vpkg/skills/kvm-in-container
+  active_owner: ngicks/agents-package/vpkg/skills/kvm-in-container
+  content_hash: sha256:43b748a7ffd6f89808c4d672d8139926a67586756134d9b0d0aee2e9f8d97ca3
+- kind: project-relative
+  target: codex
+  value: .agents/skills/kvm-in-container/SKILL.md
+  runtime: null
+  scope: project
+  owners:
+  - ngicks/agents-package/vpkg/skills/kvm-in-container
+  active_owner: ngicks/agents-package/vpkg/skills/kvm-in-container
+  content_hash: sha256:53a66d36ffe150675e07371e42baa125cbe4c557bd44968e4fc6aa0181ea2098
+- kind: project-relative
+  target: codex
+  value: .agents/skills/kvm-in-container/example/truenas-in-container-nix/README.md
+  runtime: null
+  scope: project
+  owners:
+  - ngicks/agents-package/vpkg/skills/kvm-in-container
+  active_owner: ngicks/agents-package/vpkg/skills/kvm-in-container
+  content_hash: sha256:e656afa32a8b9f380e4f13cb6500abe04d02d2c5af2314fa468b8d6ecc806b1d
+- kind: project-relative
+  target: codex
+  value: .agents/skills/kvm-in-container/example/truenas-in-container-nix/def.xml
+  runtime: null
+  scope: project
+  owners:
+  - ngicks/agents-package/vpkg/skills/kvm-in-container
+  active_owner: ngicks/agents-package/vpkg/skills/kvm-in-container
+  content_hash: sha256:35cae80d4d29058e5e965eb01585dde532da644fa7b8a30249db5ede4f9b6e47
+- kind: project-relative
+  target: codex
+  value: .agents/skills/kvm-in-container/example/truenas-in-container-nix/prep-image.sh
+  runtime: null
+  scope: project
+  owners:
+  - ngicks/agents-package/vpkg/skills/kvm-in-container
+  active_owner: ngicks/agents-package/vpkg/skills/kvm-in-container
+  content_hash: sha256:e249e4c48902e9169e1ff639c11f5128e656bfa3b6f5541ab006f9958dffe033
+- kind: project-relative
+  target: codex
+  value: .agents/skills/kvm-in-container/example/ubuntu-cloudimg-in-container-nix/README.md
+  runtime: null
+  scope: project
+  owners:
+  - ngicks/agents-package/vpkg/skills/kvm-in-container
+  active_owner: ngicks/agents-package/vpkg/skills/kvm-in-container
+  content_hash: sha256:edacf9f062efcfb4fbed8ab9edc1223795eca23a433b20c237b50d74d6fb2342
+- kind: project-relative
+  target: codex
+  value: .agents/skills/kvm-in-container/example/ubuntu-cloudimg-in-container-nix/console_drive.py
+  runtime: null
+  scope: project
+  owners:
+  - ngicks/agents-package/vpkg/skills/kvm-in-container
+  active_owner: ngicks/agents-package/vpkg/skills/kvm-in-container
+  content_hash: sha256:c63e9ca01d396bd8a99aeecd2c2e9699fdfd29cf428f83fb5acad5b7561a03bf
+- kind: project-relative
+  target: codex
+  value: .agents/skills/kvm-in-container/example/ubuntu-cloudimg-in-container-nix/def.xml
+  runtime: null
+  scope: project
+  owners:
+  - ngicks/agents-package/vpkg/skills/kvm-in-container
+  active_owner: ngicks/agents-package/vpkg/skills/kvm-in-container
+  content_hash: sha256:51c620457c0834b74987d12d379949da1569cf297d76a71b8a00281d90bdaa81
+- kind: project-relative
+  target: codex
+  value: .agents/skills/kvm-in-container/example/ubuntu-cloudimg-in-container-nix/prep-image.sh
+  runtime: null
+  scope: project
+  owners:
+  - ngicks/agents-package/vpkg/skills/kvm-in-container
+  active_owner: ngicks/agents-package/vpkg/skills/kvm-in-container
+  content_hash: sha256:eb09c1a456e417683a7ff2f005e79d0fdd1340947984bf9b72979c7d5288d1a2
+- kind: project-relative
+  target: codex
+  value: .agents/skills/kvm-in-container/example/ubuntu-cloudimg-in-container-nix/seed/meta-data
+  runtime: null
+  scope: project
+  owners:
+  - ngicks/agents-package/vpkg/skills/kvm-in-container
+  active_owner: ngicks/agents-package/vpkg/skills/kvm-in-container
+  content_hash: sha256:f146a39da6cc8ec8e9806d44b1a78690b1768f38eb9e3450dd1ec73a031c3d58
+- kind: project-relative
+  target: codex
+  value: .agents/skills/kvm-in-container/example/ubuntu-cloudimg-in-container-nix/seed/user-data
+  runtime: null
+  scope: project
+  owners:
+  - ngicks/agents-package/vpkg/skills/kvm-in-container
+  active_owner: ngicks/agents-package/vpkg/skills/kvm-in-container
+  content_hash: sha256:9d48b022ff5fdc96f3fb135f2599175a783398e55038efe344c54a37d8371458
+- kind: project-relative
+  target: codex
+  value: .agents/skills/kvm-in-container/example/ubuntu-cloudimg-in-container-nix/seed/vendor-data
+  runtime: null
+  scope: project
+  owners:
+  - ngicks/agents-package/vpkg/skills/kvm-in-container
+  active_owner: ngicks/agents-package/vpkg/skills/kvm-in-container
+  content_hash: sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+- kind: project-relative
+  target: codex
+  value: .agents/skills/kvm-in-container/helper/prep.sh
+  runtime: null
+  scope: project
+  owners:
+  - ngicks/agents-package/vpkg/skills/kvm-in-container
+  active_owner: ngicks/agents-package/vpkg/skills/kvm-in-container
+  content_hash: sha256:7cac99498f26a1d9bc5bec2f4f7272dc47a8be9fba7906555e0d4ee28ae59448
+- kind: project-relative
+  target: codex
+  value: .agents/skills/make-moonbit-c-bindings
+  runtime: null
+  scope: project
+  owners:
+  - moonbitlang/skills
+  active_owner: moonbitlang/skills
+  content_hash: null
+- kind: project-relative
+  target: codex
+  value: .agents/skills/make-moonbit-c-bindings/SKILL.md
+  runtime: null
+  scope: project
+  owners:
+  - moonbitlang/skills
+  active_owner: moonbitlang/skills
+  content_hash: sha256:61a2b1ab818193c8e42284b69aab806748d1bfcf16f81528ed6dd54a83aae1af
+- kind: project-relative
+  target: codex
+  value: .agents/skills/make-moonbit-c-bindings/references/lifecycle-and-ownership.md
+  runtime: null
+  scope: project
+  owners:
+  - moonbitlang/skills
+  active_owner: moonbitlang/skills
+  content_hash: sha256:34023a2c3fc198dc02b2dae13273d47668cf08d60ed83b70bf4993682086cd32
+- kind: project-relative
+  target: codex
+  value: .agents/skills/make-moonbit-c-bindings/references/testing-and-documentation.md
+  runtime: null
+  scope: project
+  owners:
+  - moonbitlang/skills
+  active_owner: moonbitlang/skills
+  content_hash: sha256:d2562441b6c771c245deffdfdbdbe2bbfa2b72112b30914189fd302a65a66755
+- kind: project-relative
+  target: codex
+  value: .agents/skills/make-moonbit-c-bindings/references/vendoring-and-package-setup.md
+  runtime: null
+  scope: project
+  owners:
+  - moonbitlang/skills
+  active_owner: moonbitlang/skills
+  content_hash: sha256:a003dd759aca3c9a5a8761574dd831d62a6c7ec9a4655cf24f782e17a0c48d21
+- kind: project-relative
+  target: codex
+  value: .agents/skills/make-moonbit-c-bindings/templates/README.mbt.md
+  runtime: null
+  scope: project
+  owners:
+  - moonbitlang/skills
+  active_owner: moonbitlang/skills
+  content_hash: sha256:b0c158eff993e38fa62560d5fe4ab19408ae5833b6cae730d27e86883e40b828
+- kind: project-relative
+  target: codex
+  value: .agents/skills/make-moonbit-c-bindings/templates/api.mbt
+  runtime: null
+  scope: project
+  owners:
+  - moonbitlang/skills
+  active_owner: moonbitlang/skills
+  content_hash: sha256:cb85d0348b344d001138ecffc76daf217294caf57cbb0f21c2ff55bf880308a1
+- kind: project-relative
+  target: codex
+  value: .agents/skills/make-moonbit-c-bindings/templates/ffi.mbt
+  runtime: null
+  scope: project
+  owners:
+  - moonbitlang/skills
+  active_owner: moonbitlang/skills
+  content_hash: sha256:ddbef591e3bd04e83bf0ef25c3d5b12e828a0b771e9505fe94ce804fc3d08f97
+- kind: project-relative
+  target: codex
+  value: .agents/skills/make-moonbit-c-bindings/templates/moon.mod.json
+  runtime: null
+  scope: project
+  owners:
+  - moonbitlang/skills
+  active_owner: moonbitlang/skills
+  content_hash: sha256:12c9987293748d649fb15c2947e0b268c9e507110df66d7f5f3bd0a7ecb6571c
+- kind: project-relative
+  target: codex
+  value: .agents/skills/make-moonbit-c-bindings/templates/moon.pkg
+  runtime: null
+  scope: project
+  owners:
+  - moonbitlang/skills
+  active_owner: moonbitlang/skills
+  content_hash: sha256:44d1c1ec1aa37d446cfd9fa6090efff8f969decc064b09d2fbf6b9e4fb56466a
+- kind: project-relative
+  target: codex
+  value: .agents/skills/make-moonbit-c-bindings/templates/prepare.py
+  runtime: null
+  scope: project
+  owners:
+  - moonbitlang/skills
+  active_owner: moonbitlang/skills
+  content_hash: sha256:d80487aaf5be2615881dcaad62e85065174edf3098f6c14483825324a857932e
+- kind: project-relative
+  target: codex
+  value: .agents/skills/make-moonbit-c-bindings/templates/wrapper.c
+  runtime: null
+  scope: project
+  owners:
+  - moonbitlang/skills
+  active_owner: moonbitlang/skills
+  content_hash: sha256:5b18337cca7239e761fbd25fc679b0e203c7a51abbb0b2ee0320e89b6bc2e37e
+- kind: project-relative
+  target: codex
+  value: .agents/skills/moonbit-agent-guide
+  runtime: null
+  scope: project
+  owners:
+  - moonbitlang/skills
+  active_owner: moonbitlang/skills
+  content_hash: null
+- kind: project-relative
+  target: codex
+  value: .agents/skills/moonbit-agent-guide/.gitignore
+  runtime: null
+  scope: project
+  owners:
+  - moonbitlang/skills
+  active_owner: moonbitlang/skills
+  content_hash: sha256:97b116407aa48739c4c4998946624901829597a836fc4f5d579dbc35bf6fdf73
+- kind: project-relative
+  target: codex
+  value: .agents/skills/moonbit-agent-guide/LICENSE
+  runtime: null
+  scope: project
+  owners:
+  - moonbitlang/skills
+  active_owner: moonbitlang/skills
+  content_hash: sha256:cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30
+- kind: project-relative
+  target: codex
+  value: .agents/skills/moonbit-agent-guide/README.md
+  runtime: null
+  scope: project
+  owners:
+  - moonbitlang/skills
+  active_owner: moonbitlang/skills
+  content_hash: sha256:56a0944128cadba7c4c21841763268496fbfddd7615e7bb44a77a5564704c166
+- kind: project-relative
+  target: codex
+  value: .agents/skills/moonbit-agent-guide/SKILL.mbt.md
+  runtime: null
+  scope: project
+  owners:
+  - moonbitlang/skills
+  active_owner: moonbitlang/skills
+  content_hash: sha256:59155b1e6ffd2ab97a519489994517a545b2271812c1d8fce1f00188c593a5e8
+- kind: project-relative
+  target: codex
+  value: .agents/skills/moonbit-agent-guide/SKILL.md
+  runtime: null
+  scope: project
+  owners:
+  - moonbitlang/skills
+  active_owner: moonbitlang/skills
+  content_hash: sha256:59155b1e6ffd2ab97a519489994517a545b2271812c1d8fce1f00188c593a5e8
+- kind: project-relative
+  target: codex
+  value: .agents/skills/moonbit-agent-guide/ide.md
+  runtime: null
+  scope: project
+  owners:
+  - moonbitlang/skills
+  active_owner: moonbitlang/skills
+  content_hash: sha256:bdc03e023a72ed2d7d6b16e7bd5db53ba5de97be86286f449702203eb7aeb7d5
+- kind: project-relative
+  target: codex
+  value: .agents/skills/moonbit-agent-guide/moon.mod
+  runtime: null
+  scope: project
+  owners:
+  - moonbitlang/skills
+  active_owner: moonbitlang/skills
+  content_hash: sha256:8520197e7455fc35c83c726efa0b02125362d5f12786f949c6685cd333fb621a
+- kind: project-relative
+  target: codex
+  value: .agents/skills/moonbit-agent-guide/moon.pkg
+  runtime: null
+  scope: project
+  owners:
+  - moonbitlang/skills
+  active_owner: moonbitlang/skills
+  content_hash: sha256:dfb18e70edc1861432319891adaf5b99c80fb1f2673379dddd776f10c527c4ea
+- kind: project-relative
+  target: codex
+  value: .agents/skills/moonbit-agent-guide/references/advanced-moonbit-build.md
+  runtime: null
+  scope: project
+  owners:
+  - moonbitlang/skills
+  active_owner: moonbitlang/skills
+  content_hash: sha256:ffb4b9b8bd1c106598e28d9ad1f878c4f2f49537223a0df6911a4ad7d24474a0
+- kind: project-relative
+  target: codex
+  value: .agents/skills/moonbit-agent-guide/references/moon.pkg
+  runtime: null
+  scope: project
+  owners:
+  - moonbitlang/skills
+  active_owner: moonbitlang/skills
+  content_hash: sha256:bd9f6b2c7c9fe53cb56bb7ed3ef6b8a24fce51b41491a9a9b012e2f6f9522cb2
+- kind: project-relative
+  target: codex
+  value: .agents/skills/moonbit-agent-guide/references/moonbit-language-fundamentals.mbt.md
+  runtime: null
+  scope: project
+  owners:
+  - moonbitlang/skills
+  active_owner: moonbitlang/skills
+  content_hash: sha256:4d1ba80c5415d52339671388ef174995310ada6181277279d228e1eaa3eac2ae
+- kind: project-relative
+  target: codex
+  value: .agents/skills/moonbit-agent-guide/references/moonbit-language-fundamentals.md
+  runtime: null
+  scope: project
+  owners:
+  - moonbitlang/skills
+  active_owner: moonbitlang/skills
+  content_hash: sha256:4d1ba80c5415d52339671388ef174995310ada6181277279d228e1eaa3eac2ae
+- kind: project-relative
+  target: codex
+  value: .agents/skills/moonbit-c-binding
+  runtime: null
+  scope: project
+  owners:
+  - moonbitlang/skills
+  active_owner: moonbitlang/skills
+  content_hash: null
+- kind: project-relative
+  target: codex
+  value: .agents/skills/moonbit-c-binding/SKILL.md
+  runtime: null
+  scope: project
+  owners:
+  - moonbitlang/skills
+  active_owner: moonbitlang/skills
+  content_hash: sha256:d71c8098d32e13abae19c2e453693882f075a6a7cd585508baa6554966a06dd1
+- kind: project-relative
+  target: codex
+  value: .agents/skills/moonbit-c-binding/references/asan-validation.md
+  runtime: null
+  scope: project
+  owners:
+  - moonbitlang/skills
+  active_owner: moonbitlang/skills
+  content_hash: sha256:e97e1aeb3128d4adadbd984a19f6293d2adec54fd702e0e2adf02211c0d9679b
+- kind: project-relative
+  target: codex
+  value: .agents/skills/moonbit-c-binding/references/callbacks.md
+  runtime: null
+  scope: project
+  owners:
+  - moonbitlang/skills
+  active_owner: moonbitlang/skills
+  content_hash: sha256:4e6d069579a15e7ab659b19a78512d10ca20d2cddc2a8d8a156e79b89935b8f0
+- kind: project-relative
+  target: codex
+  value: .agents/skills/moonbit-c-binding/references/including-c-sources.md
+  runtime: null
+  scope: project
+  owners:
+  - moonbitlang/skills
+  active_owner: moonbitlang/skills
+  content_hash: sha256:f2b1b21b33725c0d1dca0570c89eac03bc47d0ae50ce3aa03ecaf8316352c620
+- kind: project-relative
+  target: codex
+  value: .agents/skills/moonbit-c-binding/references/ownership-and-memory.md
+  runtime: null
+  scope: project
+  owners:
+  - moonbitlang/skills
+  active_owner: moonbitlang/skills
+  content_hash: sha256:ae9edde76380edd64f1550c034e2ff0cea6a18bceae70d9493dfaefc6df5fcc6
+- kind: project-relative
+  target: codex
+  value: .agents/skills/moonbit-c-binding/scripts/.gitignore
+  runtime: null
+  scope: project
+  owners:
+  - moonbitlang/skills
+  active_owner: moonbitlang/skills
+  content_hash: sha256:32dae3052f331ee34d628ef535709b301259a45df7c7522c4d35dcf49873f00b
+- kind: project-relative
+  target: codex
+  value: .agents/skills/moonbit-c-binding/scripts/run-asan.py
+  runtime: null
+  scope: project
+  owners:
+  - moonbitlang/skills
+  active_owner: moonbitlang/skills
+  content_hash: sha256:82970a5872cc9b0e109de0d52734de4bb925a7dead9c795aececae55184c3977
+- kind: project-relative
+  target: codex
+  value: .agents/skills/moonbit-extract-spec-test
+  runtime: null
+  scope: project
+  owners:
+  - moonbitlang/skills
+  active_owner: moonbitlang/skills
+  content_hash: null
+- kind: project-relative
+  target: codex
+  value: .agents/skills/moonbit-extract-spec-test/SKILL.md
+  runtime: null
+  scope: project
+  owners:
+  - moonbitlang/skills
+  active_owner: moonbitlang/skills
+  content_hash: sha256:ddbbfb3f5c5ccb1afa7774d69eb0af78f041999edec3cee453c2b5e1a2bdac1e
+- kind: project-relative
+  target: codex
+  value: .agents/skills/moonbit-orientation
+  runtime: null
+  scope: project
+  owners:
+  - moonbitlang/skills
+  active_owner: moonbitlang/skills
+  content_hash: null
+- kind: project-relative
+  target: codex
+  value: .agents/skills/moonbit-orientation/SKILL.md
+  runtime: null
+  scope: project
+  owners:
+  - moonbitlang/skills
+  active_owner: moonbitlang/skills
+  content_hash: sha256:7bfadabc647e95c0f21d4a9556811bc1b645a2f85ba5c46a0ee70495dab257ca
+- kind: project-relative
+  target: codex
+  value: .agents/skills/moonbit-orientation/agents/openai.yaml
+  runtime: null
+  scope: project
+  owners:
+  - moonbitlang/skills
+  active_owner: moonbitlang/skills
+  content_hash: sha256:e42c9cb6bfc4bc1ff80468390fdb7967e9f9775a7dd70e822b74d9760619cbc4
+- kind: project-relative
+  target: codex
+  value: .agents/skills/moonbit-orientation/references/answer-shapes.md
+  runtime: null
+  scope: project
+  owners:
+  - moonbitlang/skills
+  active_owner: moonbitlang/skills
+  content_hash: sha256:cd8b72364251d11c83ecef7263d01bd476d9945565ff16ae79322359bf5ff3ae
+- kind: project-relative
+  target: codex
+  value: .agents/skills/moonbit-orientation/references/capabilities-faq.md
+  runtime: null
+  scope: project
+  owners:
+  - moonbitlang/skills
+  active_owner: moonbitlang/skills
+  content_hash: sha256:44915c408f865c4bf58d021738d776c1943b5fe729c00a678cbbc88732b28ecb
+- kind: project-relative
+  target: codex
+  value: .agents/skills/moonbit-orientation/references/diagnostics-playbook.md
+  runtime: null
+  scope: project
+  owners:
+  - moonbitlang/skills
+  active_owner: moonbitlang/skills
+  content_hash: sha256:dfddd29c9bc2c5fea88cf9c9f643a138c1c4706bfc08ed0412203e5831b7264e
+- kind: project-relative
+  target: codex
+  value: .agents/skills/moonbit-orientation/references/idioms.md
+  runtime: null
+  scope: project
+  owners:
+  - moonbitlang/skills
+  active_owner: moonbitlang/skills
+  content_hash: sha256:85138ecfd7ad406673831b8f7522293565334147e4b8db92c9922c26d9a7542a
+- kind: project-relative
+  target: codex
+  value: .agents/skills/moonbit-orientation/references/lookup-recipes.md
+  runtime: null
+  scope: project
+  owners:
+  - moonbitlang/skills
+  active_owner: moonbitlang/skills
+  content_hash: sha256:863004fd55de4558ad16c93bf443083d12e23e736f95bb5801426f02e0b33a77
+- kind: project-relative
+  target: codex
+  value: .agents/skills/moonbit-orientation/references/mental-models.md
+  runtime: null
+  scope: project
+  owners:
+  - moonbitlang/skills
+  active_owner: moonbitlang/skills
+  content_hash: sha256:eeffd2b260e2bca32c95645e539a8de7ca8202b95774fa44d8fb9cd6f5e5a079
+- kind: project-relative
+  target: codex
+  value: .agents/skills/moonbit-orientation/references/question-routing.md
+  runtime: null
+  scope: project
+  owners:
+  - moonbitlang/skills
+  active_owner: moonbitlang/skills
+  content_hash: sha256:d57ef59af807b3f16b7d5b9277d27358e6dcd4b869cc95ebfd499165f8f4d8ca
+- kind: project-relative
+  target: codex
+  value: .agents/skills/moonbit-orientation/references/source-map.md
+  runtime: null
+  scope: project
+  owners:
+  - moonbitlang/skills
+  active_owner: moonbitlang/skills
+  content_hash: sha256:dd469d3eac088d18968a0e3f4dd5f267273f08b462d4dea7369b785c4e6445ec
+- kind: project-relative
+  target: codex
+  value: .agents/skills/moonbit-orientation/references/toolchain-map.md
+  runtime: null
+  scope: project
+  owners:
+  - moonbitlang/skills
+  active_owner: moonbitlang/skills
+  content_hash: sha256:f21c6108efd13f8d8135dbbf65cdbac0b2c0df5215918909a143018cbcffeea3
+- kind: project-relative
+  target: codex
+  value: .agents/skills/moonbit-proof
+  runtime: null
+  scope: project
+  owners:
+  - moonbitlang/skills
+  active_owner: moonbitlang/skills
+  content_hash: null
+- kind: project-relative
+  target: codex
+  value: .agents/skills/moonbit-proof/SKILL.md
+  runtime: null
+  scope: project
+  owners:
+  - moonbitlang/skills
+  active_owner: moonbitlang/skills
+  content_hash: sha256:4d1279ea228784fe3d4eff10b08e376fcbefe2c52b05d387e09dda11ffbeb6e8
+- kind: project-relative
+  target: codex
+  value: .agents/skills/moonbit-proof/agents/openai.yaml
+  runtime: null
+  scope: project
+  owners:
+  - moonbitlang/skills
+  active_owner: moonbitlang/skills
+  content_hash: sha256:208390f72805d5a96e3f92d82782da33d35a96e5fba340bdbd40073e56300d17
+- kind: project-relative
+  target: codex
+  value: .agents/skills/moonbit-refactoring
+  runtime: null
+  scope: project
+  owners:
+  - moonbitlang/skills
+  active_owner: moonbitlang/skills
+  content_hash: null
+- kind: project-relative
+  target: codex
+  value: .agents/skills/moonbit-refactoring/LICENSE
+  runtime: null
+  scope: project
+  owners:
+  - moonbitlang/skills
+  active_owner: moonbitlang/skills
+  content_hash: sha256:6d5553ec65b9eccb13e341ee0d5d1eff15ef69c6b1374813f724997bf05d6c23
+- kind: project-relative
+  target: codex
+  value: .agents/skills/moonbit-refactoring/SKILL.md
+  runtime: null
+  scope: project
+  owners:
+  - moonbitlang/skills
+  active_owner: moonbitlang/skills
+  content_hash: sha256:de37a86b93de4abde41e1e6c4809470cdbbf464827519b95d013c5cf46d5aabe
+- kind: project-relative
+  target: codex
+  value: .agents/skills/moonbit-spec-test-development
+  runtime: null
+  scope: project
+  owners:
+  - moonbitlang/skills
+  active_owner: moonbitlang/skills
+  content_hash: null
+- kind: project-relative
+  target: codex
+  value: .agents/skills/moonbit-spec-test-development/SKILL.md
+  runtime: null
+  scope: project
+  owners:
+  - moonbitlang/skills
+  active_owner: moonbitlang/skills
+  content_hash: sha256:0b060a91c859b596d5398fbd2cd40f85022c71b53834143eaf741e7527844c2b
+- kind: project-relative
+  target: codex
+  value: .agents/skills/moonbit-spec-test-development/references/templates.md
+  runtime: null
+  scope: project
+  owners:
+  - moonbitlang/skills
+  active_owner: moonbitlang/skills
+  content_hash: sha256:4e00df87b9e899236a0c1f9316dc21e6984027ff3edee433c927bd6ac5bfb608
+- kind: project-relative
+  target: codex
+  value: .agents/skills/ocaml2moonbit-migration
+  runtime: null
+  scope: project
+  owners:
+  - moonbitlang/skills
+  active_owner: moonbitlang/skills
+  content_hash: null
+- kind: project-relative
+  target: codex
+  value: .agents/skills/ocaml2moonbit-migration/SKILL.md
+  runtime: null
+  scope: project
+  owners:
+  - moonbitlang/skills
+  active_owner: moonbitlang/skills
+  content_hash: sha256:63e7d70677eee86f0ceba3a5aed7d9ff0d1597ba39b39808cafdaef21ce276d4
+- kind: project-relative
+  target: codex
+  value: .agents/skills/ocaml2moonbit-migration/agents/openai.yaml
+  runtime: null
+  scope: project
+  owners:
+  - moonbitlang/skills
+  active_owner: moonbitlang/skills
+  content_hash: sha256:84496f8f729112384460715b14cfae43c164dd3c4a62c2bbf4c9a7fa0be3c35e
