@@ -1,0 +1,3 @@
+PODMAN={{ .DataDir }}/podman-static/current/usr/local/bin/podman
+PATH={{ .DataDir }}/podman-static/current/usr/local/libexec/podman:{{ .DataDir }}/podman-static/current/usr/local/lib/podman:{{ .DataDir }}/podman-static/current/usr/local/bin:${PATH}
+QUADLET_UNIT_DIRS=${XDG_CONFIG_HOME:-$HOME/.config}/containers/systemd:${XDG_CONFIG_HOME:-$HOME/.config}/containers-quadlet

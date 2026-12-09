@@ -1,0 +1,6 @@
+# See https://github.com/containers/common/blob/master/pkg/config/containers.conf
+[engine]
+cgroup_manager = "cgroupfs"
+conmon_path=["{{ .DataDir }}/podman-static/current/usr/local/lib/podman/conmon"]
+events_logger="file"
+helper_binaries_dir=["{{ .DataDir }}/podman-static/current/usr/local/bin", "{{ .DataDir }}/podman-static/current/usr/local/lib/podman"]

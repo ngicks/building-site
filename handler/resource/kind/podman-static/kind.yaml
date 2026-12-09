@@ -1,0 +1,96 @@
+# Kind definition for podman-static distribution tarballs built by
+# `building-site artifact build podman-static`. The artifact carries upstream's
+# tree unmodified plus the `tag` version stamp. The steps below mask upstream
+# configuration and lay this kind's own configuration from overlay/ over it.
+#
+# Every string marked "template" is a Go text/template with missingkey=error.
+# Template data:
+#   .Kind      kind name (this directory's name)
+#   .HostArch  GOARCH of the running handler
+#   .Home      $HOME
+#   .DataHome  ${XDG_DATA_HOME:-$HOME/.local/share}
+#   .CacheDir  ${XDG_CACHE_HOME:-$HOME/.cache}/ngicks/building-site
+#   .DataDir   <DataHome>/ngicks/building-site
+#   .<Group>   every named group of source.name, e.g. .Version and .Arch
+#   .Dest      final path of the extracted tree; set once an extract step ran
+# Template funcs:
+#   env NAME   value of the environment variable NAME, or "" when unset
+#
+# Unknown fields and unknown step types are errors.
+
+# OCI artifactType of this kind. A future OCI transport derives the kind from
+# it. Install does not read it today.
+artifactType: application/vnd.ngicks.building-site.podman-static.v1
+
+source:
+  # Regexp over the artifact's file name. Its named groups become template
+  # data. The name must match, so a misnamed file is refused.
+  name: '^podman-static-(?P<Version>.+)-linux-(?P<Arch>[a-z0-9]+)\.tar\.zst$'
+
+# Steps run in order.
+#
+# extract:  unpacks the tar.zst into a staging dir next to `to` (template,
+#           absolute). At most one extract step is allowed. Later steps work on
+#           the staged tree. The tree replaces `to` when a symlink step runs or
+#           when all steps finish, so a failed install leaves no partial tree.
+# remove:   deletes every entry of the extracted tree that a glob matches,
+#           directories recursively. A symlink is removed, never its target.
+#             glob:  patterns relative to the tree root (not templates); `*`
+#                    matches within one path element and `**` matches any
+#                    number of elements. A pattern that matches nothing is
+#                    fine.
+# overlay:  copies a directory of this kind directory over the extracted tree.
+#             from:  directory relative to this kind directory (not a
+#                    template). It must exist when the kind loads.
+#           Directories are created, files are overwritten and an existing
+#           symlink is replaced instead of written through. Only regular files
+#           and directories may appear in `from`. A file is executable when
+#           its source has an exec bit. A file whose name ends in `.tmpl` is
+#           rendered as a template and written without the suffix; other files
+#           are copied verbatim. A rendered name that collides with another
+#           entry is an error.
+# replace:  rewrites regular files of the extracted tree in place.
+#             glob:  patterns as in remove, but each one is a template.
+#             lines: optional regexp; only lines matching it are rewritten.
+#             pairs: literal from -> to substitutions (both templates). At a
+#                    given position the earliest listed pair wins, so list a
+#                    longer `from` before its prefix.
+# symlink:  points `path` at `target` (both templates) and replaces an
+#           existing link atomically.
+steps:
+  - extract:
+      to: "{{ .DataDir }}/podman-static/{{ .Version }}"
+
+  # Podman 6 lets drop-ins under these directories override the main config
+  # files. Upstream's storage.conf.d/00-podman-static.conf hardcodes
+  # mount_program = /usr/local/bin/fuse-overlayfs, which would shadow the
+  # dist-relative mount_program of overlay/'s storage.conf.
+  - remove:
+      glob:
+        - "etc/containers/storage.conf.d"
+        - "etc/containers/containers.conf.d"
+
+  # overlay/ states the install paths directly through `.tmpl` files. Tokens
+  # such as $XDG_RUNTIME_DIR, ${PATH} and ${VAR:-default} expand at session
+  # time and stay literal. etc/containers/__additional_podman-in-podman holds
+  # fixed /root paths for a container mount and is copied verbatim.
+  - overlay:
+      from: overlay
+
+  # systemd resolves the Exec* binary from its own fixed search path and
+  # ignores the unit's PATH, so the unit must name the installed binary.
+  # Upstream units name /usr/local/bin/podman. Replacing the bare word "podman"
+  # would keep that prefix and yield /usr/local/bin/<abs path>.
+  # Drop-in directories (*.d) are not matched by `*` because only regular files
+  # are rewritten.
+  - replace:
+      glob:
+        - "usr/local/lib/systemd/user/*"
+      lines: "^Exec(Start|Stop)"
+      pairs:
+        - from: "/usr/local/bin/podman"
+          to: "{{ .DataDir }}/podman-static/current/usr/local/bin/podman"
+
+  - symlink:
+      path: "{{ .DataDir }}/podman-static/current"
+      target: "{{ .Version }}"
