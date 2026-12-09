@@ -6,7 +6,7 @@ targets:
 dependencies:
   apm:
     - git: github.com/ngicks/agents-package
-      path: bundle/moonbit
+      path: bundle/go
     - git: github.com/ngicks/agents-package
       path: vpkg/skills/containerfile-edit
     - git: github.com/ngicks/agents-package
