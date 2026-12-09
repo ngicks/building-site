@@ -1,0 +1,26 @@
+{
+  "version": "v6.1.2",
+  "archs": ["amd64", "arm64"],
+  "source": {
+    "type": "git",
+    "url": "https://github.com/mgoltzsche/podman-static",
+    "ref": "tags/{{ .Version }}",
+    "dir": "podman-static"
+  },
+  "runner": {
+    "type": "lima",
+    "lima": {
+      "profile": "lima.yaml",
+      "script": "build.sh",
+      "args": ["{{ .GuestSourceDir }}", "{{ .Platform }}"]
+    }
+  },
+  "assemble": {
+    "from": "build/asset/podman-linux-{{ .Arch }}",
+    "versionFile": "tag"
+  },
+  "pack": {
+    "format": "tar.zst-seekable",
+    "name": "podman-static-{{ .Version }}-linux-{{ .Arch }}.tar.zst"
+  }
+}

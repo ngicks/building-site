@@ -1,0 +1,234 @@
+// Package limactl drives Lima instances through the limactl CLI.
+//
+// It requires Lima 2.0+ for the `base:` template inheritance used by Create.
+package limactl
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io/fs"
+	"os"
+	"os/exec"
+	"path/filepath"
+
+	"go.yaml.in/yaml/v4"
+)
+
+// startTimeout replaces limactl's 10 minute default. A guest of a foreign
+// architecture runs under full-system emulation, and its first boot installs
+// docker, which can take far longer than 10 minutes.
+const startTimeout = "--timeout=60m"
+
+type Cli struct {
+	path string
+}
+
+func Find() (*Cli, error) {
+	path, err := exec.LookPath("limactl")
+	if err != nil {
+		return nil, errors.New("limactl not found: install Lima 2.0+ (https://lima-vm.io), " +
+			"e.g. `brew install lima`, `nix profile install nixpkgs#lima`, or `mise use -g lima`")
+	}
+	return &Cli{path: path}, nil
+}
+
+// Overrides holds the host-specific values Create layers over a profile.
+type Overrides struct {
+	Arch   string // Lima arch name: x86_64 or aarch64
+	Cpus   int
+	Memory string // Lima size string, e.g. "4096MiB"
+	Mounts []Mount
+}
+
+type Mount struct {
+	Location   string `yaml:"location"`
+	MountPoint string `yaml:"mountPoint"`
+	Writable   bool   `yaml:"writable"`
+}
+
+// Status returns the instance status ("Running", "Stopped", ...) or "" when
+// the instance does not exist.
+func (l *Cli) Status(ctx context.Context, name string) (string, error) {
+	rec, ok, err := l.lookup(ctx, name)
+	if err != nil || !ok {
+		return "", err
+	}
+	return rec.Status, nil
+}
+
+// MountLocation returns the host directory the instance mounts at mountPoint,
+// or "" when the instance does not exist or has no such mount.
+func (l *Cli) MountLocation(ctx context.Context, name, mountPoint string) (string, error) {
+	rec, ok, err := l.lookup(ctx, name)
+	if err != nil || !ok {
+		return "", err
+	}
+	// `limactl list --json` omits mounts, so read the instance's rendered config.
+	b, err := os.ReadFile(filepath.Join(rec.Dir, "lima.yaml"))
+	if err != nil {
+		if errors.Is(err, fs.ErrNotExist) {
+			return "", nil
+		}
+		return "", err
+	}
+	var cfg instanceMounts
+	if err := yaml.Unmarshal(b, &cfg); err != nil {
+		return "", fmt.Errorf("parsing lima.yaml of instance %s: %w", name, err)
+	}
+	for _, m := range cfg.Mounts {
+		if m.MountPoint == mountPoint {
+			return m.Location, nil
+		}
+	}
+	return "", nil
+}
+
+// Create creates and starts a new instance from profile with ov layered on top.
+//
+// profile is a directory tree whose profileName file is a plain Lima YAML. The
+// tree is materialized into a temporary directory so that relative `base:` and
+// script file references inside the profile keep working. Create then writes a
+// wrapper YAML next to it:
+//
+//	base: [<abs path to the materialized profile>]
+//	arch: ...
+//	cpus: ...
+//	memory: ...
+//	mounts: [...]
+//
+// and runs `limactl start --tty=false --name=<name> <wrapper>`. Lima merges a
+// base under the local template: local scalars win and lists such as mounts
+// are appended, so the injected values override the profile without editing
+// it. Lima embeds every base into the instance at creation, so the temporary
+// files are not needed after start returns.
+//
+// Passing the values as `limactl start --set` yq expressions was not chosen:
+// host paths would have to be quoted inside the expressions, and the profile
+// would have to be a single file with no relative references.
+func (l *Cli) Create(
+	ctx context.Context,
+	name string,
+	profile fs.FS,
+	profileName string,
+	ov Overrides,
+) error {
+	tmp, err := os.MkdirTemp("", "building-site-lima-*")
+	if err != nil {
+		return err
+	}
+	defer func() { _ = os.RemoveAll(tmp) }()
+
+	// limactl would report a missing profile only after a confusing template
+	// resolution error.
+	if _, err := fs.Stat(profile, profileName); err != nil {
+		return fmt.Errorf("lima profile: %w", err)
+	}
+	profileDir := filepath.Join(tmp, "profile")
+	if err := os.CopyFS(profileDir, profile); err != nil {
+		return fmt.Errorf("materializing lima profile: %w", err)
+	}
+	body, err := wrapperYaml(filepath.Join(profileDir, filepath.FromSlash(profileName)), ov)
+	if err != nil {
+		return err
+	}
+	wrapper := filepath.Join(tmp, "instance.yaml")
+	if err := os.WriteFile(wrapper, body, 0o644); err != nil {
+		return err
+	}
+	return l.run(ctx, "start", "--tty=false", startTimeout, "--name="+name, wrapper)
+}
+
+func (l *Cli) Start(ctx context.Context, name string) error {
+	return l.run(ctx, "start", "--tty=false", startTimeout, name)
+}
+
+func (l *Cli) Stop(ctx context.Context, name string) error {
+	return l.run(ctx, "stop", name)
+}
+
+func (l *Cli) Delete(ctx context.Context, name string) error {
+	return l.run(ctx, "delete", "--force", name)
+}
+
+// Shell runs args inside the instance with stdio forwarded. The guest working
+// directory is /, because the host's current directory usually does not exist
+// in the guest.
+func (l *Cli) Shell(ctx context.Context, name string, args ...string) error {
+	return l.run(ctx, append([]string{"shell", "--workdir=/", name, "--"}, args...)...)
+}
+
+type instanceRecord struct {
+	Name   string `json:"name"`
+	Status string `json:"status"`
+	Dir    string `json:"dir"`
+}
+
+type instanceMounts struct {
+	Mounts []Mount `yaml:"mounts"`
+}
+
+type wrapperConfig struct {
+	Base   []string `yaml:"base"`
+	Arch   string   `yaml:"arch,omitempty"`
+	Cpus   int      `yaml:"cpus,omitempty"`
+	Memory string   `yaml:"memory,omitempty"`
+	Mounts []Mount  `yaml:"mounts,omitempty"`
+}
+
+func wrapperYaml(profilePath string, ov Overrides) ([]byte, error) {
+	abs, err := filepath.Abs(profilePath)
+	if err != nil {
+		return nil, err
+	}
+	return yaml.Marshal(wrapperConfig{
+		Base:   []string{abs},
+		Arch:   ov.Arch,
+		Cpus:   ov.Cpus,
+		Memory: ov.Memory,
+		Mounts: ov.Mounts,
+	})
+}
+
+func (l *Cli) lookup(ctx context.Context, name string) (instanceRecord, bool, error) {
+	out, err := exec.CommandContext(ctx, l.path, "list", "--json").Output()
+	if err != nil {
+		if exitErr, ok := errors.AsType[*exec.ExitError](err); ok && len(exitErr.Stderr) > 0 {
+			return instanceRecord{}, false, fmt.Errorf("limactl list: %w: %s", err, bytes.TrimSpace(exitErr.Stderr))
+		}
+		return instanceRecord{}, false, fmt.Errorf("limactl list: %w", err)
+	}
+	return findInstance(out, name)
+}
+
+// findInstance scans `limactl list --json` output, which is one JSON object
+// per line.
+func findInstance(out []byte, name string) (instanceRecord, bool, error) {
+	for line := range bytes.Lines(out) {
+		line = bytes.TrimSpace(line)
+		if len(line) == 0 {
+			continue
+		}
+		var inst instanceRecord
+		if err := json.Unmarshal(line, &inst); err != nil {
+			return instanceRecord{}, false, fmt.Errorf("parsing limactl list output: %w", err)
+		}
+		if inst.Name == name {
+			return inst, true, nil
+		}
+	}
+	return instanceRecord{}, false, nil
+}
+
+func (l *Cli) run(ctx context.Context, args ...string) error {
+	cmd := exec.CommandContext(ctx, l.path, args...)
+	cmd.Stdin = os.Stdin
+	cmd.Stdout = os.Stdout
+	cmd.Stderr = os.Stderr
+	if err := cmd.Run(); err != nil {
+		return fmt.Errorf("limactl %s: %w", args[0], err)
+	}
+	return nil
+}

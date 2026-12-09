@@ -1,0 +1,26 @@
+# Lima profile for the VMs that build podman-static, one per target arch.
+#
+# building-site starts one instance per target architecture from this file.
+# It injects arch, cpus, memory and the writable work mount at `limactl start`
+# time, so this file holds only the host-independent settings.
+minimumLimaVersion: 2.0.0
+
+# Lima's docker template provides rootless docker with buildx.
+base: template:docker
+
+disk: 60GiB
+
+provision:
+  - mode: system
+    script: |
+      #!/bin/sh
+      set -eu
+      # Rootless docker runs dockerd in a gvisor-tap-vsock network namespace that
+      # cannot reach systemd-resolved's 127.0.0.53 stub, and dockerd copies
+      # /etc/resolv.conf at startup. Point the guest resolver at publicly-routable
+      # DNS (and drop the stub listener) so image pulls can resolve the registry.
+      mkdir -p /etc/systemd/resolved.conf.d
+      printf '[Resolve]\nDNS=1.1.1.1 8.8.8.8\nDNSStubListener=no\n' \
+        > /etc/systemd/resolved.conf.d/00-building-site-dns.conf
+      ln -sf /run/systemd/resolve/resolv.conf /etc/resolv.conf
+      systemctl restart systemd-resolved

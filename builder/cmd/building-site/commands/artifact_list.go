@@ -1,0 +1,34 @@
+package commands
+
+import (
+	"fmt"
+
+	"github.com/spf13/cobra"
+
+	"github.com/ngicks/building-site/builder/internal/service"
+)
+
+func artifactListCmd(parent *cobra.Command, flagResourceDirs *[]string) {
+	cmd := &cobra.Command{
+		Use:               "list",
+		Short:             "List the resolved artifact names",
+		Args:              cobra.NoArgs,
+		ValidArgsFunction: cobra.NoFileCompletions,
+		RunE: func(cmd *cobra.Command, args []string) error {
+			return runArtifactList(cmd, args, *flagResourceDirs)
+		},
+	}
+
+	parent.AddCommand(cmd)
+}
+
+func runArtifactList(cmd *cobra.Command, _ []string, resourceDirs []string) error {
+	names, err := service.ListArtifacts(resourceDirs)
+	if err != nil {
+		return err
+	}
+	for _, n := range names {
+		_, _ = fmt.Fprintln(cmd.OutOrStdout(), n)
+	}
+	return nil
+}
