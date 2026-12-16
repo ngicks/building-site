@@ -1,0 +1,32 @@
+# Builder VM base: fedora-bootc plus what Lima's boot scripts need, so that
+# Lima never has to run dnf against the read-only /usr.
+#
+# `building-site bootstrap` builds this file with this directory as the build
+# context and installs the result over a Fedora cloud VM.
+FROM quay.io/fedora/fedora-bootc:45
+
+# cloud-init:   creates the Lima user from Lima's cidata and runs its boot.sh.
+# rsync:        30-install-packages.sh installs it when missing.
+# fuse-sshfs:   30-install-packages.sh installs it for reverse-sshfs mounts.
+# iptables-nft, tar, sudo, openssh-server, podman are in the base already and
+# listed so that a base change fails the build instead of a Lima boot.
+RUN dnf -y install --setopt=install_weak_deps=False \
+      cloud-init openssh-server sudo podman \
+      rsync tar iptables-nft fuse-sshfs \
+ && dnf clean all \
+ && rm -rf /var/cache/* /var/lib/dnf /var/log/*
+
+# Lima installs lima-guestagent into /usr/local/bin. /usr is read-only on a
+# booted bootc system, so point /usr/local at /var/usrlocal, the location the
+# base image's tmpfiles.d already creates for this traditional layout.
+RUN rm -rf /usr/local && ln -s ../var/usrlocal /usr/local
+
+RUN systemctl enable cloud-init-main.service cloud-init-local.service \
+      cloud-init-network.service cloud-config.service cloud-final.service sshd.service
+
+# Lima's serial.log is the only view of a boot that never reaches ssh.
+RUN mkdir -p /usr/lib/bootc/kargs.d \
+ && printf 'kargs = ["console=tty0", "console=ttyS0,115200n8"]\n' \
+      > /usr/lib/bootc/kargs.d/10-builder-vm-console.toml
+
+RUN bootc container lint

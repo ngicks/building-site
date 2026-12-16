@@ -58,6 +58,7 @@ func rootCmd() *cobra.Command {
 
 	versionCmd(cmd)
 	artifactCmd(cmd, &flagResourceDirs)
+	bootstrapCmd(cmd, &flagResourceDirs)
 
 	// TODO: declare additional root flags inside the `var (...)` block above
 	// and bind them with `cmd.PersistentFlags().<Type>Var(&flag, ...)`. Extend

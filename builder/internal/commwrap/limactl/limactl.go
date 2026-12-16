@@ -9,6 +9,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"io/fs"
 	"os"
 	"os/exec"
@@ -158,6 +159,59 @@ func (l *Cli) Delete(ctx context.Context, name string) error {
 // in the guest.
 func (l *Cli) Shell(ctx context.Context, name string, args ...string) error {
 	return l.run(ctx, append([]string{"shell", "--workdir=/", name, "--"}, args...)...)
+}
+
+// ShellInput is Shell with stdin read from in instead of the terminal.
+func (l *Cli) ShellInput(ctx context.Context, name string, in io.Reader, args ...string) error {
+	cmd := exec.CommandContext(ctx, l.path, append([]string{"shell", "--workdir=/", name, "--"}, args...)...)
+	cmd.Stdin = in
+	cmd.Stdout = os.Stdout
+	cmd.Stderr = os.Stderr
+	if err := cmd.Run(); err != nil {
+		return fmt.Errorf("limactl shell: %w", err)
+	}
+	return nil
+}
+
+// DiskPath returns the path of the instance's primary disk image.
+//
+// Dirty workaround: limactl has no command that reports the disk, so this
+// relies on Lima 2.x keeping it as the file "disk" in the instance dir. Lima
+// 2.3 keeps it there as one standalone qcow2.
+func (l *Cli) DiskPath(ctx context.Context, name string) (string, error) {
+	rec, ok, err := l.lookup(ctx, name)
+	if err != nil {
+		return "", err
+	}
+	if !ok {
+		return "", fmt.Errorf("instance %s does not exist", name)
+	}
+	p := filepath.Join(rec.Dir, "disk")
+	if _, err := os.Stat(p); err != nil {
+		return "", fmt.Errorf("disk of instance %s: %w", name, err)
+	}
+	return p, nil
+}
+
+// ForgetHostKeys drops the SSH host keys Lima pinned for the instance, so the
+// next start accepts the guest's new keys. Call it on a stopped instance
+// whose guest OS was replaced.
+//
+// Dirty workaround: limactl has no command for this. Lima 2.x pins the keys in
+// the file ssh.known_hosts in the instance dir and refuses a changed key until
+// that file is removed.
+func (l *Cli) ForgetHostKeys(ctx context.Context, name string) error {
+	rec, ok, err := l.lookup(ctx, name)
+	if err != nil {
+		return err
+	}
+	if !ok {
+		return fmt.Errorf("instance %s does not exist", name)
+	}
+	if err := os.Remove(filepath.Join(rec.Dir, "ssh.known_hosts")); err != nil && !errors.Is(err, fs.ErrNotExist) {
+		return err
+	}
+	return nil
 }
 
 type instanceRecord struct {

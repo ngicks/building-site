@@ -1,0 +1,23 @@
+# Temporary VM that converts a stock Fedora cloud image into the builder VM's
+# bootc system. `building-site bootstrap` starts one instance per target arch
+# from this file and deletes it afterwards.
+#
+# building-site injects arch, cpus and memory at `limactl start` time, so this
+# file holds only the host-independent settings.
+minimumLimaVersion: 2.0.0
+
+# The template lists images for both x86_64 and aarch64.
+base: template:_images/fedora-45
+
+# The conversion was proven on qemu only. qemu also runs the guest of the
+# other arch.
+vmType: qemu
+
+# The base disk keeps this virtual size, and VMs booted from it can only grow
+# it.
+disk: 20GiB
+
+mounts: []
+containerd:
+  system: false
+  user: false
