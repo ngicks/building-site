@@ -16,6 +16,7 @@ import (
 	"time"
 
 	"github.com/ngicks/building-site/builder/internal/artifact"
+	"github.com/ngicks/building-site/builder/internal/resourcedir"
 )
 
 const (
@@ -29,17 +30,10 @@ const (
 	sequenceVersion = "1"
 )
 
-// Source is a resolved definition and the layer that provided it.
-type Source struct {
-	Fs fs.FS
-	// Layer names the providing layer in error messages.
-	Layer string
-}
-
 type EnsureOption struct {
 	Arch    artifact.Arch
-	Machine Source
-	Builder Source
+	Machine resourcedir.Machine
+	Builder resourcedir.Builder
 	// Dir is the base dir of Arch. It receives BaseFile and MetaFile.
 	Dir string
 	// Recreate scaffolds even when the base disk is current.
@@ -49,6 +43,8 @@ type EnsureOption struct {
 type Result struct {
 	// Path is the base disk.
 	Path string
+	// InputHash is the base disk's Meta.InputHash.
+	InputHash string
 	// Skipped reports that the base disk was current and left alone.
 	Skipped bool
 }
@@ -78,17 +74,21 @@ func (s *Scaffolder) Ensure(ctx context.Context, opt EnsureOption) (Result, erro
 	if err := checkSources(opt.Machine, opt.Builder); err != nil {
 		return Result{}, err
 	}
-	hash, err := InputHash(opt.Machine.Fs, opt.Builder.Fs)
+	hash, err := InputHash(opt.Machine.Fs(), opt.Builder.Fs())
 	if err != nil {
 		return Result{}, err
 	}
 	base := filepath.Join(opt.Dir, BaseFile)
-	res := Result{Path: base}
-	if !opt.Recreate && s.current(opt.Dir, opt.Arch, hash) {
-		s.logf(opt.Arch, "%s is current", base)
-		res.Skipped = true
-		return res, nil
+	res := Result{Path: base, InputHash: hash}
+	reason := "recreation requested"
+	if !opt.Recreate {
+		if reason = s.staleReason(opt.Dir, opt.Arch, hash); reason == "" {
+			s.logf(opt.Arch, "%s is current", base)
+			res.Skipped = true
+			return res, nil
+		}
 	}
+	s.logf(opt.Arch, "scaffolding %s: %s", base, reason)
 
 	if err := os.MkdirAll(opt.Dir, 0o755); err != nil {
 		return Result{}, err
@@ -104,7 +104,7 @@ func (s *Scaffolder) Ensure(ctx context.Context, opt EnsureOption) (Result, erro
 	if err := removeIfExists(tmp); err != nil {
 		return Result{}, err
 	}
-	if err := s.Run(ctx, opt.Arch, opt.Machine.Fs, opt.Builder.Fs, tmp); err != nil {
+	if err := s.Run(ctx, opt.Arch, opt.Machine.Fs(), opt.Builder.Fs(), tmp); err != nil {
 		return Result{}, errors.Join(err, removeIfExists(tmp))
 	}
 	if err := os.Rename(tmp, base); err != nil {
@@ -118,38 +118,40 @@ func (s *Scaffolder) Ensure(ctx context.Context, opt EnsureOption) (Result, erro
 	return res, nil
 }
 
-func (s *Scaffolder) current(dir string, arch artifact.Arch, hash string) bool {
+// staleReason returns why the base disk in dir must be scaffolded, or "" when
+// it is current.
+func (s *Scaffolder) staleReason(dir string, arch artifact.Arch, hash string) string {
 	if _, err := os.Stat(filepath.Join(dir, BaseFile)); err != nil {
-		return false
+		return "no base disk: " + err.Error()
 	}
 	b, err := os.ReadFile(filepath.Join(dir, MetaFile))
 	if err != nil {
-		return false
+		return "no " + MetaFile + ": " + err.Error()
 	}
 	var m Meta
 	if err := json.Unmarshal(b, &m); err != nil {
-		s.logf(arch, "warning: ignoring unreadable %s: %v", MetaFile, err)
-		return false
+		return "unreadable " + MetaFile + ": " + err.Error()
 	}
 	_ = m.Validate()
-	return m.Arch == arch && m.InputHash == hash
+	switch {
+	case m.Arch != arch:
+		return fmt.Sprintf("%s is for arch %s", MetaFile, m.Arch)
+	case m.InputHash != hash:
+		return "the machine or builder definition changed"
+	}
+	return ""
 }
 
-func checkSources(machine, builder Source) error {
-	for _, c := range []struct {
-		what string
-		src  Source
-		file string
-	}{
-		{"machine " + MachineName, machine, MachineProfile},
-		{"builder definition", builder, Containerfile},
-	} {
-		info, err := fs.Stat(c.src.Fs, c.file)
+// checkSources fails before any slow VM work when a definition lacks its
+// notable file.
+func checkSources(machine resourcedir.Machine, builder resourcedir.Builder) error {
+	for _, open := range []func() (resourcedir.RawFile, error){machine.LimaYamlRaw, builder.ContainerfileRaw} {
+		f, err := open()
 		if err != nil {
-			return fmt.Errorf("%s from layer %s: %w", c.what, c.src.Layer, err)
+			return err
 		}
-		if !info.Mode().IsRegular() {
-			return fmt.Errorf("%s from layer %s: %s is not a regular file", c.what, c.src.Layer, c.file)
+		if err := f.Close(); err != nil {
+			return err
 		}
 	}
 	return nil

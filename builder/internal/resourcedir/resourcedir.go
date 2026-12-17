@@ -23,6 +23,18 @@ const (
 	builtinName = "built-in"
 )
 
+// Notable files inside a unit.
+const (
+	// ArtifactConfigJson declares an artifact's build. A directory under
+	// artifact/ that holds it is an artifact definition.
+	ArtifactConfigJson = "config.json"
+	// MachineLimaYaml is the Lima template of a machine definition.
+	MachineLimaYaml = "lima.yaml"
+	// BuilderContainerfile is the builder VM's image definition. The builder
+	// dir is its build context.
+	BuilderContainerfile = "Containerfile"
+)
+
 // ResourceDir is the resource tree over its layers.
 type ResourceDir struct {
 	// layers is ordered lowest precedence first.

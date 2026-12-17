@@ -2,6 +2,7 @@ package resourcedir
 
 import (
 	"errors"
+	"io"
 	"io/fs"
 	"maps"
 	"os"
@@ -12,6 +13,9 @@ import (
 	"testing/fstest"
 
 	"github.com/ngicks/go-fsys-helper/vroot"
+
+	buildingsite "github.com/ngicks/building-site/builder"
+	"github.com/ngicks/building-site/builder/internal/artifact"
 )
 
 func file(content string) *fstest.MapFile {
@@ -69,20 +73,20 @@ func TestArtifactOpenBuiltin(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	assertFiles(t, u.Fs, map[string]string{
+	assertFiles(t, u.Fs(), map[string]string{
 		"config.json":         "builtin ps",
 		"overlay/config.json": "not an artifact",
 		"overlay/etc/x":       "builtin overlay",
 	})
-	if u.Layer != "builtin" {
-		t.Errorf("Layer = %q, want builtin", u.Layer)
+	if u.Layer() != "builtin" {
+		t.Errorf("Layer = %q, want builtin", u.Layer())
 	}
 
 	nested, err := d.Open("group/b/sub")
 	if err != nil {
 		t.Fatal(err)
 	}
-	assertFiles(t, nested.Fs, map[string]string{"config.json": "builtin group/b/sub"})
+	assertFiles(t, nested.Fs(), map[string]string{"config.json": "builtin group/b/sub"})
 }
 
 func TestArtifactOpenNotAnArtifact(t *testing.T) {
@@ -115,13 +119,13 @@ func TestArtifactReplacedWholesalePerName(t *testing.T) {
 		t.Fatal(err)
 	}
 	// The builtin overlay must not leak into the replaced artifact.
-	assertFiles(t, u.Fs, map[string]string{"config.json": "user ps"})
+	assertFiles(t, u.Fs(), map[string]string{"config.json": "user ps"})
 
 	other, err := d.Open("group/a")
 	if err != nil {
 		t.Fatal(err)
 	}
-	assertFiles(t, other.Fs, map[string]string{"config.json": "builtin group/a"})
+	assertFiles(t, other.Fs(), map[string]string{"config.json": "builtin group/a"})
 }
 
 func TestArtifactLaterLayerWins(t *testing.T) {
@@ -136,7 +140,7 @@ func TestArtifactLaterLayerWins(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	assertFiles(t, u.Fs, map[string]string{"config.json": "second", "extra": "second extra"})
+	assertFiles(t, u.Fs(), map[string]string{"config.json": "second", "extra": "second extra"})
 }
 
 func TestArtifactLayerAddsNames(t *testing.T) {
@@ -236,7 +240,7 @@ func TestArtifactNestedAdditionHidesWholeUnit(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	assertFiles(t, u.Fs, map[string]string{"config.json": "user bar"})
+	assertFiles(t, u.Fs(), map[string]string{"config.json": "user bar"})
 }
 
 func TestArtifactEmptyDirShadowsNothing(t *testing.T) {
@@ -303,5 +307,55 @@ func assertFiles(t *testing.T, fsys fs.FS, want map[string]string) {
 		if got := readString(t, fsys, name); got != content {
 			t.Errorf("%s = %q, want %q", name, got, content)
 		}
+	}
+}
+
+func TestArtifactConfigJsonBuiltin(t *testing.T) {
+	r, err := Open(buildingsite.Resource(), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	closeOnCleanup(t, r)
+	d, err := r.Artifact()
+	if err != nil {
+		t.Fatal(err)
+	}
+	closeOnCleanup(t, d)
+	a, err := d.Open("podman-static")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	cfg, err := a.ConfigJson()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if cfg.Runner.Type != artifact.RunnerLima || cfg.Runner.Lima.Profile != "lima.yaml" {
+		t.Errorf("runner = %+v", cfg.Runner)
+	}
+
+	f, err := a.ConfigJsonRaw()
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = f.Close() }()
+	raw, err := io.ReadAll(f)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := readString(t, a.Fs(), "config.json"); string(raw) != want {
+		t.Errorf("ConfigJsonRaw = %q, want %q", raw, want)
+	}
+}
+
+func TestArtifactConfigJsonErrorsNameTheLayer(t *testing.T) {
+	d := artifactDir(t, builtinArtifacts())
+	a, err := d.Open("podman-static")
+	if err != nil {
+		t.Fatal(err)
+	}
+	// The fixture's config.json is not JSON.
+	if _, err := a.ConfigJson(); err == nil || !strings.Contains(err.Error(), "artifact podman-static: config.json in layer builtin") {
+		t.Errorf("err = %v, want a parse error naming the artifact, config.json and layer builtin", err)
 	}
 }

@@ -1,0 +1,33 @@
+# Long-lived builder VM. `building-site builder up` creates one instance per
+# target arch from this file and keeps it across later calls.
+#
+# building-site injects the host-specific settings at `limactl create` time:
+# arch, cpus, memory, the cached base disk as the first `images` entry, and
+# the per-arch data disk as an `additionalDisks` entry mounted at
+# /var/lib/containers. Lima boots the first image that matches the arch, so do
+# not add `images` here. An `additionalDisks` entry here would be attached in
+# addition to the data disk.
+minimumLimaVersion: 2.0.0
+
+# The base disk was proven on qemu only. qemu also runs the guest of the
+# other arch.
+vmType: qemu
+
+# Same as the base disk's virtual size. Lima copies the base disk into the
+# instance and grows it to this size, but the bootc root does not grow with it.
+disk: 20GiB
+
+mounts: []
+containerd:
+  system: false
+  user: false
+
+provision:
+- mode: system
+  script: |
+    #!/bin/sh
+    set -eu
+    # A freshly formatted data disk has no SELinux labels, and podman storage
+    # on it would be unlabeled_t. Lima runs this on every boot, after it
+    # mounted the data disk. Only mismatched files are relabeled.
+    restorecon -R /var/lib/containers

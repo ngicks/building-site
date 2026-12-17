@@ -273,7 +273,7 @@ func TestBuild_renderErrorsFailTheArch(t *testing.T) {
 	}
 	for name, config := range cases {
 		t.Run(name, func(t *testing.T) {
-			def, err := artifact.Load("podman-static", artifactFS(config))
+			def, err := loadDef(artifactFS(config))
 			if err != nil {
 				// Some cases are caught at load time already.
 				return

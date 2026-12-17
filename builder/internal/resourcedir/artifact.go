@@ -10,10 +10,9 @@ import (
 	"syscall"
 
 	"github.com/ngicks/go-fsys-helper/vroot"
-)
 
-// artifactConfig marks a directory under artifact/ as an artifact definition.
-const artifactConfig = "config.json"
+	"github.com/ngicks/building-site/builder/internal/artifact"
+)
 
 // ArtifactDir is the artifact/ dir over the layers that have it.
 type ArtifactDir struct {
@@ -29,45 +28,45 @@ type ArtifactDir struct {
 // no directory between artifact/ and it does. Otherwise name is unknown, even
 // when a lower layer defines it. The error wraps fs.ErrNotExist then.
 //
-// The returned Unit is valid until d is closed.
-func (d ArtifactDir) Open(name string) (Unit, error) {
+// The returned Artifact is valid until d is closed.
+func (d ArtifactDir) Open(name string) (Artifact, error) {
 	if !fs.ValidPath(name) || name == "." {
-		return Unit{}, fmt.Errorf("invalid artifact name %q", name)
+		return Artifact{}, fmt.Errorf("invalid artifact name %q", name)
 	}
 	first, _, _ := strings.Cut(name, "/")
 	l, err := top(d.layers, first)
 	if err != nil {
 		if errors.Is(err, fs.ErrNotExist) {
-			return Unit{}, fmt.Errorf("unknown artifact %q: %w", name, fs.ErrNotExist)
+			return Artifact{}, fmt.Errorf("unknown artifact %q: %w", name, fs.ErrNotExist)
 		}
-		return Unit{}, fmt.Errorf("resolving artifact %s: %w", name, err)
+		return Artifact{}, fmt.Errorf("resolving artifact %s: %w", name, err)
 	}
 	fsys := vroot.ToIoFs(l)
 	inside, err := insideArtifact(fsys, name)
 	if err != nil {
-		return Unit{}, fmt.Errorf("resolving artifact %s in layer %s: %w", name, l.Name(), err)
+		return Artifact{}, fmt.Errorf("resolving artifact %s in layer %s: %w", name, l.Name(), err)
 	}
 	if inside {
-		return Unit{}, fmt.Errorf("unknown artifact %q: it lies inside another artifact in layer %s: %w",
+		return Artifact{}, fmt.Errorf("unknown artifact %q: it lies inside another artifact in layer %s: %w",
 			name, l.Name(), fs.ErrNotExist)
 	}
 	ok, err := hasConfig(fsys, name)
 	if err != nil {
-		return Unit{}, fmt.Errorf("resolving artifact %s in layer %s: %w", name, l.Name(), err)
+		return Artifact{}, fmt.Errorf("resolving artifact %s in layer %s: %w", name, l.Name(), err)
 	}
 	if !ok {
 		if info, err := fs.Stat(fsys, name); err == nil && info.IsDir() {
-			return Unit{}, fmt.Errorf("unknown artifact %q: shadowed by a directory without %s in layer %s: %w",
-				name, artifactConfig, l.Name(), fs.ErrNotExist)
+			return Artifact{}, fmt.Errorf("unknown artifact %q: shadowed by a directory without %s in layer %s: %w",
+				name, ArtifactConfigJson, l.Name(), fs.ErrNotExist)
 		}
-		return Unit{}, fmt.Errorf("unknown artifact %q: layer %s provides %s/%s and does not define it: %w",
+		return Artifact{}, fmt.Errorf("unknown artifact %q: layer %s provides %s/%s and does not define it: %w",
 			name, l.Name(), artifactName, first, fs.ErrNotExist)
 	}
 	sub, err := vroot.Sub(l, name)
 	if err != nil {
-		return Unit{}, fmt.Errorf("artifact %s in layer %s: %w", name, l.Name(), err)
+		return Artifact{}, fmt.Errorf("artifact %s in layer %s: %w", name, l.Name(), err)
 	}
-	return Unit{Fs: vroot.ToIoFs(sub), Layer: l.Name()}, nil
+	return Artifact{name: name, u: unit{fsys: sub, layer: l.Name()}}, nil
 }
 
 // Names returns the sorted names of all artifacts over the layers. Each
@@ -98,6 +97,45 @@ func (d ArtifactDir) Names() ([]string, error) {
 
 func (d ArtifactDir) Close() error { return closeAll(d.layers) }
 
+// Artifact is the resolved artifact definition artifact/<name>.
+type Artifact struct {
+	name string
+	u    unit
+}
+
+// Fs returns the whole artifact tree. [ArtifactConfigJson] refers to other
+// files in it.
+func (a Artifact) Fs() fs.FS { return a.u.ioFs() }
+
+// Layer names the layer that provides the artifact definition.
+func (a Artifact) Layer() string { return a.u.layer }
+
+// ConfigJson reads, parses and validates [ArtifactConfigJson].
+func (a Artifact) ConfigJson() (artifact.Config, error) {
+	b, err := a.u.read(ArtifactConfigJson)
+	if err != nil {
+		return artifact.Config{}, a.fileErr(err)
+	}
+	cfg, err := artifact.Parse(b)
+	if err != nil {
+		return artifact.Config{}, a.fileErr(err)
+	}
+	return cfg, nil
+}
+
+// ConfigJsonRaw opens [ArtifactConfigJson] unparsed.
+func (a Artifact) ConfigJsonRaw() (RawFile, error) {
+	f, err := a.u.open(ArtifactConfigJson)
+	if err != nil {
+		return nil, a.fileErr(err)
+	}
+	return f, nil
+}
+
+func (a Artifact) fileErr(err error) error {
+	return fmt.Errorf("artifact %s: %s in layer %s: %w", a.name, ArtifactConfigJson, a.u.layer, err)
+}
+
 // unitNames returns the sorted union of directory names directly under the
 // category dir over all layers. A plain file is no unit, so a placeholder such
 // as .gitkeep is skipped; top still rejects a name that is a directory in one
@@ -120,7 +158,7 @@ func unitNames(layers []vroot.Fs[vroot.File]) ([]string, error) {
 }
 
 // insideArtifact reports whether a proper ancestor of name holds
-// artifactConfig. Such a path belongs to that artifact's tree, e.g. its
+// ArtifactConfigJson. Such a path belongs to that artifact's tree, e.g. its
 // overlay, and is never an artifact of its own.
 func insideArtifact(layer fs.FS, name string) (bool, error) {
 	elems := strings.Split(name, "/")
@@ -134,7 +172,7 @@ func insideArtifact(layer fs.FS, name string) (bool, error) {
 }
 
 func hasConfig(layer fs.FS, dir string) (bool, error) {
-	info, err := fs.Stat(layer, dir+"/"+artifactConfig)
+	info, err := fs.Stat(layer, dir+"/"+ArtifactConfigJson)
 	if err != nil {
 		// A plain file on the way surfaces as ENOTDIR on an OS-backed layer; it
 		// holds no artifact either.
@@ -144,13 +182,13 @@ func hasConfig(layer fs.FS, dir string) (bool, error) {
 		return false, err
 	}
 	if !info.Mode().IsRegular() {
-		return false, fmt.Errorf("%s/%s is not a regular file", dir, artifactConfig)
+		return false, fmt.Errorf("%s/%s is not a regular file", dir, ArtifactConfigJson)
 	}
 	return true, nil
 }
 
 // findArtifacts walks root and stops descending at every directory that holds
-// artifactConfig.
+// ArtifactConfigJson.
 func findArtifacts(layer fs.FS, root string) ([]string, error) {
 	var names []string
 	err := fs.WalkDir(layer, root, func(p string, d fs.DirEntry, err error) error {

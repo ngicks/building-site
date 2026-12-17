@@ -3,6 +3,7 @@ package resourcedir
 import (
 	"errors"
 	"fmt"
+	"io"
 	"io/fs"
 	"slices"
 	"strings"
@@ -10,12 +11,46 @@ import (
 	"github.com/ngicks/go-fsys-helper/vroot"
 )
 
-// Unit is one resolved unit, such as a machine, taken wholesale from a
-// single layer.
-type Unit struct {
-	Fs fs.FS
-	// Layer names the providing layer for error messages.
-	Layer string
+// RawFile is a notable file of a unit, opened unparsed. The caller closes it.
+type RawFile interface {
+	io.ReadCloser
+	io.ReaderAt
+}
+
+// unit is one resolved unit, such as a machine, taken wholesale from a single
+// layer. The typed units wrap it.
+type unit struct {
+	fsys vroot.Fs[vroot.File]
+	// layer names the providing layer for error messages.
+	layer string
+}
+
+func (u unit) ioFs() fs.FS { return vroot.ToIoFs(u.fsys) }
+
+// open opens name as a regular file. It opens through the vroot.Fs instead of
+// the fs.FS view, since only vroot.File carries ReadAt.
+func (u unit) open(name string) (RawFile, error) {
+	f, err := u.fsys.Open(name)
+	if err != nil {
+		return nil, err
+	}
+	info, err := f.Stat()
+	if err != nil {
+		return nil, errors.Join(err, f.Close())
+	}
+	if !info.Mode().IsRegular() {
+		return nil, errors.Join(fmt.Errorf("%s is not a regular file", name), f.Close())
+	}
+	return f, nil
+}
+
+func (u unit) read(name string) ([]byte, error) {
+	f, err := u.open(name)
+	if err != nil {
+		return nil, err
+	}
+	b, err := io.ReadAll(f)
+	return b, errors.Join(err, f.Close())
 }
 
 // top returns the highest-precedence layer that has p as a non-empty

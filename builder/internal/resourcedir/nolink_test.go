@@ -45,7 +45,7 @@ func TestNoLinkFsAdaptsEmbedFs(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got := readString(t, u.Fs, "lima.yaml"); got != "embedded\n" {
+	if got := readString(t, u.Fs(), "lima.yaml"); got != "embedded\n" {
 		t.Errorf("lima.yaml = %q", got)
 	}
 }

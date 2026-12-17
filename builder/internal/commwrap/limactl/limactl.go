@@ -36,20 +36,6 @@ func Find() (*Cli, error) {
 	return &Cli{path: path}, nil
 }
 
-// Overrides holds the host-specific values Create layers over a profile.
-type Overrides struct {
-	Arch   string // Lima arch name: x86_64 or aarch64
-	Cpus   int
-	Memory string // Lima size string, e.g. "4096MiB"
-	Mounts []Mount
-}
-
-type Mount struct {
-	Location   string `yaml:"location"`
-	MountPoint string `yaml:"mountPoint"`
-	Writable   bool   `yaml:"writable"`
-}
-
 // Status returns the instance status ("Running", "Stopped", ...) or "" when
 // the instance does not exist.
 func (l *Cli) Status(ctx context.Context, name string) (string, error) {
@@ -99,11 +85,13 @@ func (l *Cli) MountLocation(ctx context.Context, name, mountPoint string) (strin
 //	cpus: ...
 //	memory: ...
 //	mounts: [...]
+//	images: [...]
+//	additionalDisks: [...]
 //
 // and runs `limactl start --tty=false --name=<name> <wrapper>`. Lima merges a
-// base under the local template: local scalars win and lists such as mounts
-// are appended, so the injected values override the profile without editing
-// it. Lima embeds every base into the instance at creation, so the temporary
+// base under the local template: local scalars win and the wrapper's lists
+// such as mounts, images and additionalDisks come before the profile's, so the
+// injected values override the profile without editing it. Lima embeds every base into the instance at creation, so the temporary
 // files are not needed after start returns.
 //
 // Passing the values as `limactl start --set` yq expressions was not chosen:
@@ -220,60 +208,53 @@ type instanceRecord struct {
 	Dir    string `json:"dir"`
 }
 
+func (r instanceRecord) name() string { return r.Name }
+
 type instanceMounts struct {
 	Mounts []Mount `yaml:"mounts"`
 }
 
-type wrapperConfig struct {
-	Base   []string `yaml:"base"`
-	Arch   string   `yaml:"arch,omitempty"`
-	Cpus   int      `yaml:"cpus,omitempty"`
-	Memory string   `yaml:"memory,omitempty"`
-	Mounts []Mount  `yaml:"mounts,omitempty"`
-}
-
-func wrapperYaml(profilePath string, ov Overrides) ([]byte, error) {
-	abs, err := filepath.Abs(profilePath)
-	if err != nil {
-		return nil, err
-	}
-	return yaml.Marshal(wrapperConfig{
-		Base:   []string{abs},
-		Arch:   ov.Arch,
-		Cpus:   ov.Cpus,
-		Memory: ov.Memory,
-		Mounts: ov.Mounts,
-	})
-}
-
 func (l *Cli) lookup(ctx context.Context, name string) (instanceRecord, bool, error) {
-	out, err := exec.CommandContext(ctx, l.path, "list", "--json").Output()
+	out, err := l.output(ctx, "list", "--json")
 	if err != nil {
-		if exitErr, ok := errors.AsType[*exec.ExitError](err); ok && len(exitErr.Stderr) > 0 {
-			return instanceRecord{}, false, fmt.Errorf("limactl list: %w: %s", err, bytes.TrimSpace(exitErr.Stderr))
-		}
-		return instanceRecord{}, false, fmt.Errorf("limactl list: %w", err)
+		return instanceRecord{}, false, err
 	}
 	return findInstance(out, name)
 }
 
-// findInstance scans `limactl list --json` output, which is one JSON object
-// per line.
+// findInstance scans `limactl list --json` output.
 func findInstance(out []byte, name string) (instanceRecord, bool, error) {
+	return findRecord[instanceRecord](out, name, "limactl list")
+}
+
+// findRecord scans list output, which is one JSON object per line.
+func findRecord[T interface{ name() string }](out []byte, name, what string) (T, bool, error) {
+	var zero T
 	for line := range bytes.Lines(out) {
 		line = bytes.TrimSpace(line)
 		if len(line) == 0 {
 			continue
 		}
-		var inst instanceRecord
-		if err := json.Unmarshal(line, &inst); err != nil {
-			return instanceRecord{}, false, fmt.Errorf("parsing limactl list output: %w", err)
+		var rec T
+		if err := json.Unmarshal(line, &rec); err != nil {
+			return zero, false, fmt.Errorf("parsing %s output: %w", what, err)
 		}
-		if inst.Name == name {
-			return inst, true, nil
+		if rec.name() == name {
+			return rec, true, nil
 		}
 	}
-	return instanceRecord{}, false, nil
+	return zero, false, nil
+}
+
+func (l *Cli) output(ctx context.Context, args ...string) ([]byte, error) {
+	out, err := exec.CommandContext(ctx, l.path, args...).Output()
+	if err != nil {
+		if exitErr, ok := errors.AsType[*exec.ExitError](err); ok && len(exitErr.Stderr) > 0 {
+			return nil, fmt.Errorf("limactl %s: %w: %s", args[0], err, bytes.TrimSpace(exitErr.Stderr))
+		}
+		return nil, fmt.Errorf("limactl %s: %w", args[0], err)
+	}
+	return out, nil
 }
 
 func (l *Cli) run(ctx context.Context, args ...string) error {

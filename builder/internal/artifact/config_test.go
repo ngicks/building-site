@@ -20,12 +20,25 @@ const valid = `{
   "pack": {"format": "tar.zst-seekable", "name": "x-{{ .Version }}-{{ .Arch }}.tar.zst"}
 }`
 
-func TestLoad_builtinPodmanStatic(t *testing.T) {
+// newDefinition parses dir's config.json the way resourcedir does.
+func newDefinition(name string, dir fs.FS) (*Definition, error) {
+	b, err := fs.ReadFile(dir, "config.json")
+	if err != nil {
+		return nil, err
+	}
+	cfg, err := Parse(b)
+	if err != nil {
+		return nil, err
+	}
+	return NewDefinition(name, dir, cfg)
+}
+
+func TestNewDefinition_builtinPodmanStatic(t *testing.T) {
 	dir, err := fs.Sub(buildingsite.Resource(), "artifact/podman-static")
 	if err != nil {
 		t.Fatal(err)
 	}
-	def, err := Load("podman-static", dir)
+	def, err := newDefinition("podman-static", dir)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -96,17 +109,20 @@ func TestParse_errors(t *testing.T) {
 	}
 }
 
-func TestLoad_missingFiles(t *testing.T) {
+func TestNewDefinition_missingFiles(t *testing.T) {
+	cfg, err := Parse([]byte(valid))
+	if err != nil {
+		t.Fatal(err)
+	}
 	full := fstest.MapFS{
-		"config.json":   {Data: []byte(valid)},
 		"lima.yaml":     {Data: []byte("x")},
 		"build.sh":      {Data: []byte("x")},
 		"overlay/etc/x": {Data: []byte("x")},
 	}
-	if _, err := Load("x", full); err != nil {
+	if _, err := NewDefinition("x", full, cfg); err != nil {
 		t.Fatal(err)
 	}
-	for _, missing := range []string{"config.json", "lima.yaml", "build.sh", "overlay/etc/x"} {
+	for _, missing := range []string{"lima.yaml", "build.sh", "overlay/etc/x"} {
 		t.Run(missing, func(t *testing.T) {
 			dir := fstest.MapFS{}
 			for k, v := range full {
@@ -114,18 +130,17 @@ func TestLoad_missingFiles(t *testing.T) {
 					dir[k] = v
 				}
 			}
-			if _, err := Load("x", dir); !errors.Is(err, fs.ErrNotExist) {
+			if _, err := NewDefinition("x", dir, cfg); !errors.Is(err, fs.ErrNotExist) {
 				t.Errorf("err = %v, want fs.ErrNotExist", err)
 			}
 		})
 	}
 	notDir := fstest.MapFS{
-		"config.json": {Data: []byte(valid)},
-		"lima.yaml":   {Data: []byte("x")},
-		"build.sh":    {Data: []byte("x")},
-		"overlay":     {Data: []byte("a file")},
+		"lima.yaml": {Data: []byte("x")},
+		"build.sh":  {Data: []byte("x")},
+		"overlay":   {Data: []byte("a file")},
 	}
-	if _, err := Load("x", notDir); err == nil {
+	if _, err := NewDefinition("x", notDir, cfg); err == nil {
 		t.Error("overlay as a file: want error")
 	}
 }

@@ -59,13 +59,14 @@ func rootCmd() *cobra.Command {
 	versionCmd(cmd)
 	artifactCmd(cmd, &flagResourceDirs)
 	bootstrapCmd(cmd, &flagResourceDirs)
+	builderCmd(cmd, &flagResourceDirs)
 
 	// TODO: declare additional root flags inside the `var (...)` block above
 	// and bind them with `cmd.PersistentFlags().<Type>Var(&flag, ...)`. Extend
 	// the RunE closure to forward captured values into runRoot.
 
 	// TODO: wire additional subcommands here, passing &flagResourceDirs to the
-	// ones that read resources, as artifactCmd and bootstrapCmd do.
+	// ones that read resources, as artifactCmd, bootstrapCmd and builderCmd do.
 
 	// TODO: you may add initialization logic for root internal service construct here.
 

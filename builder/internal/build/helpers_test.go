@@ -158,9 +158,18 @@ func artifactFS(config string) fstest.MapFS {
 	}
 }
 
+// loadDef parses dir's config.json the way resourcedir does.
+func loadDef(dir fstest.MapFS) (*artifact.Definition, error) {
+	cfg, err := artifact.Parse(dir["config.json"].Data)
+	if err != nil {
+		return nil, err
+	}
+	return artifact.NewDefinition("podman-static", dir, cfg)
+}
+
 func testDef(t *testing.T, dir fstest.MapFS) *artifact.Definition {
 	t.Helper()
-	def, err := artifact.Load("podman-static", dir)
+	def, err := loadDef(dir)
 	if err != nil {
 		t.Fatal(err)
 	}

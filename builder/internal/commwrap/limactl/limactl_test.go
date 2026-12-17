@@ -14,6 +14,11 @@ func TestWrapperYaml(t *testing.T) {
 		Cpus:   4,
 		Memory: "4096MiB",
 		Mounts: []Mount{{Location: "/host/work", MountPoint: "/mnt/work", Writable: true}},
+		Images: []Image{{Location: "/cache/base.qcow2", Arch: "aarch64"}},
+		AdditionalDisks: []AdditionalDisk{
+			{Name: "data", Format: true, FsType: "ext4", MountPoint: "/var/lib/containers"},
+			{Name: "plain"},
+		},
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -33,6 +38,19 @@ func TestWrapperYaml(t *testing.T) {
 			"mountPoint": "/mnt/work",
 			"writable":   true,
 		}},
+		"images": []any{map[string]any{
+			"location": "/cache/base.qcow2",
+			"arch":     "aarch64",
+		}},
+		"additionalDisks": []any{
+			map[string]any{
+				"name":       "data",
+				"format":     true,
+				"fsType":     "ext4",
+				"mountPoint": "/var/lib/containers",
+			},
+			map[string]any{"name": "plain", "format": false},
+		},
 	}
 	gotYaml, _ := yaml.Marshal(got)
 	wantYaml, _ := yaml.Marshal(want)
@@ -74,5 +92,20 @@ func TestFindInstance(t *testing.T) {
 
 	if _, _, err := findInstance([]byte("not json\n"), "a"); err == nil {
 		t.Error("want parse error")
+	}
+}
+
+func TestFindDisk(t *testing.T) {
+	out := []byte(`{"name":"d1","size":1073741824,"format":"qcow2","dir":"/l/_disks/d1","instance":""}
+{"name":"d2","size":1073741824,"format":"qcow2","dir":"/l/_disks/d2","instance":"i"}
+`)
+	if ok, err := findDisk(out, "d2"); err != nil || !ok {
+		t.Errorf("findDisk(d2) = %v, %v", ok, err)
+	}
+	if ok, err := findDisk(out, "d3"); err != nil || ok {
+		t.Errorf("findDisk(d3) = %v, %v; want not found", ok, err)
+	}
+	if ok, err := findDisk(nil, "d1"); err != nil || ok {
+		t.Errorf("findDisk on no disks = %v, %v; want not found", ok, err)
 	}
 }

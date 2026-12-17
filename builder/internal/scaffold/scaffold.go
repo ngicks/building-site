@@ -22,24 +22,16 @@ import (
 
 	"github.com/ngicks/building-site/builder/internal/artifact"
 	"github.com/ngicks/building-site/builder/internal/commwrap/limactl"
+	"github.com/ngicks/building-site/builder/internal/resourcedir"
 )
 
-const (
-	// MachineName is the machine definition the scaffold VM boots from.
-	MachineName = "scaffold"
-	// MachineProfile is the Lima template inside the machine definition.
-	MachineProfile = "lima.yaml"
-	// Containerfile is the image definition inside the builder definition. The
-	// builder definition is its build context.
-	Containerfile = "Containerfile"
-)
+// MachineName is the machine definition the scaffold VM boots from.
+const MachineName = "scaffold"
 
 const (
 	imageRef        = "localhost/building-site/builder-vm:scaffold"
 	guestContextDir = "/var/tmp/building-site-builder"
 	resetUnit       = "building-site-reset"
-	statusRunning   = "Running"
-	statusStopped   = "Stopped"
 )
 
 var (
@@ -113,13 +105,13 @@ func (s *Scaffolder) Run(ctx context.Context, arch artifact.Arch, machine, build
 	name := InstanceName(arch)
 	// A previous run that was killed leaves its VM behind, and Create would
 	// refuse the taken name.
-	if err := s.deleteVm(ctx, name); err != nil {
+	if err := limactl.DeleteGracefully(ctx, s.vm, name); err != nil {
 		return fmt.Errorf("deleting leftover VM %s: %w", name, err)
 	}
 	defer func() {
 		cctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), s.cleanupTimeout)
 		defer cancel()
-		if derr := s.deleteVm(cctx, name); derr != nil {
+		if derr := limactl.DeleteGracefully(cctx, s.vm, name); derr != nil {
 			s.logf(arch, "warning: deleting VM %s: %v", name, derr)
 		}
 	}()
@@ -129,7 +121,7 @@ func (s *Scaffolder) Run(ctx context.Context, arch artifact.Arch, machine, build
 		return err
 	}
 	s.logf(arch, "creating VM %s", name)
-	err = s.vm.Create(ctx, name, machine, MachineProfile, limactl.Overrides{
+	err = s.vm.Create(ctx, name, machine, resourcedir.MachineLimaYaml, limactl.Overrides{
 		// A native guest per arch, as for artifact builds: the guest that
 		// matches the host runs accelerated and the other one is emulated.
 		Arch:   arch.LimaArch(),
@@ -145,7 +137,7 @@ func (s *Scaffolder) Run(ctx context.Context, arch artifact.Arch, machine, build
 		return fmt.Errorf("copying the builder definition into VM %s: %w", name, err)
 	}
 	if err := s.vm.Shell(ctx, name, "sudo", "podman", "build",
-		"-t", imageRef, "-f", guestContextDir+"/"+Containerfile, guestContextDir); err != nil {
+		"-t", imageRef, "-f", guestContextDir+"/"+resourcedir.BuilderContainerfile, guestContextDir); err != nil {
 		return fmt.Errorf("building the builder VM image: %w", err)
 	}
 
@@ -192,25 +184,12 @@ func (s *Scaffolder) Run(ctx context.Context, arch artifact.Arch, machine, build
 	return nil
 }
 
-// started accepts a failed `limactl start` when the VM is up anyway.
-//
-// Dirty workaround: limactl 2.3 start sometimes exits non-zero after failing
-// to parse its own host agent's event stream ("failed to unmarshal ... as
-// events.Event"), although the VM finished booting.
 func (s *Scaffolder) started(ctx context.Context, arch artifact.Arch, name string, startErr error) error {
-	if startErr == nil || ctx.Err() != nil {
-		return startErr
+	recovered, err := limactl.Started(ctx, s.vm, name, startErr)
+	if recovered {
+		s.logf(arch, "warning: limactl start failed, but VM %s is running and reachable: %v", name, startErr)
 	}
-	status, err := s.vm.Status(ctx, name)
-	if err != nil || status != statusRunning {
-		return startErr
-	}
-	// A running host agent does not prove that ssh works.
-	if err := s.vm.Shell(ctx, name, "true"); err != nil {
-		return errors.Join(startErr, err)
-	}
-	s.logf(arch, "warning: limactl start failed, but VM %s is running and reachable: %v", name, startErr)
-	return nil
+	return err
 }
 
 // restart stops the VM gracefully and starts it again. forgetHostKeys drops

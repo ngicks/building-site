@@ -14,9 +14,6 @@ import (
 	"strings"
 )
 
-// ConfigFile is the definition file inside an artifact directory.
-const ConfigFile = "config.json"
-
 // Supported type values. Adding a runner, source or pack format means adding a
 // constant here, its validation below and its implementation in the build
 // package.
@@ -74,16 +71,10 @@ type Pack struct {
 	Name   string `json:"name"`
 }
 
-// Load reads and validates ConfigFile from an artifact directory.
-func Load(name string, dir fs.FS) (*Definition, error) {
-	b, err := fs.ReadFile(dir, ConfigFile)
-	if err != nil {
-		return nil, fmt.Errorf("artifact %s: %w", name, err)
-	}
-	cfg, err := Parse(b)
-	if err != nil {
-		return nil, fmt.Errorf("artifact %s: %s: %w", name, ConfigFile, err)
-	}
+// NewDefinition returns the definition of the artifact name, whose directory
+// is dir and whose parsed config.json is cfg. It fails when a file that cfg
+// refers to is missing from dir.
+func NewDefinition(name string, dir fs.FS, cfg Config) (*Definition, error) {
 	if err := cfg.checkFiles(dir); err != nil {
 		return nil, fmt.Errorf("artifact %s: %w", name, err)
 	}

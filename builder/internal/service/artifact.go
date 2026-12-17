@@ -53,7 +53,11 @@ func BuildArtifact(ctx context.Context, opt BuildArtifactOption) ([]string, erro
 	if err != nil {
 		return nil, err
 	}
-	def, err := artifact.Load(opt.Name, unit.Fs)
+	config, err := unit.ConfigJson()
+	if err != nil {
+		return nil, err
+	}
+	def, err := artifact.NewDefinition(opt.Name, unit.Fs(), config)
 	if err != nil {
 		return nil, err
 	}

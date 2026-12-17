@@ -16,6 +16,7 @@ import (
 
 	"github.com/ngicks/building-site/builder/internal/artifact"
 	"github.com/ngicks/building-site/builder/internal/commwrap/limactl"
+	"github.com/ngicks/building-site/builder/internal/resourcedir"
 )
 
 const testInstance = "building-site-scaffold-amd64"
@@ -47,9 +48,9 @@ func (f *fakeVm) record(c string) error {
 }
 
 func (f *fakeVm) Status(_ context.Context, name string) (string, error) {
-	if f.resetStarted && f.status == statusRunning {
+	if f.resetStarted && f.status == limactl.StatusRunning {
 		if f.stopsAfterPolls == 0 {
-			f.status = statusStopped
+			f.status = limactl.StatusStopped
 		} else {
 			f.stopsAfterPolls--
 		}
@@ -65,7 +66,7 @@ func (f *fakeVm) Create(ctx context.Context, name string, profile fs.FS, profile
 	if err := f.record("create " + name + " " + ov.Arch); err != nil {
 		return err
 	}
-	f.status = statusRunning
+	f.status = limactl.StatusRunning
 	if f.startErrButRunning {
 		return errors.New("failed to unmarshal as events.Event")
 	}
@@ -76,7 +77,7 @@ func (f *fakeVm) Start(_ context.Context, name string) error {
 	if err := f.record("start"); err != nil {
 		return err
 	}
-	f.status = statusRunning
+	f.status = limactl.StatusRunning
 	if f.startErrButRunning {
 		return errors.New("failed to unmarshal as events.Event")
 	}
@@ -87,7 +88,7 @@ func (f *fakeVm) Stop(_ context.Context, name string) error {
 	if err := f.record("stop"); err != nil {
 		return err
 	}
-	f.status = statusStopped
+	f.status = limactl.StatusStopped
 	return nil
 }
 
@@ -169,14 +170,14 @@ func newTestScaffolder(vm *fakeVm, img *fakeImg) *Scaffolder {
 	return s
 }
 
-func machineFs() fs.FS {
-	return fstest.MapFS{MachineProfile: &fstest.MapFile{Data: []byte("base: template:x\n")}}
+func machineFs() fstest.MapFS {
+	return fstest.MapFS{resourcedir.MachineLimaYaml: &fstest.MapFile{Data: []byte("base: template:x\n")}}
 }
 
-func builderFs() fs.FS {
+func builderFs() fstest.MapFS {
 	return fstest.MapFS{
-		Containerfile:     &fstest.MapFile{Data: []byte("FROM x\n")},
-		"files/extra.txt": &fstest.MapFile{Data: []byte("extra")},
+		resourcedir.BuilderContainerfile: &fstest.MapFile{Data: []byte("FROM x\n")},
+		"files/extra.txt":                &fstest.MapFile{Data: []byte("extra")},
 	}
 }
 
@@ -213,13 +214,13 @@ func TestRunPhaseOrder(t *testing.T) {
 		t.Errorf("convert calls = %v, want %v", img.calls, want)
 	}
 	slices.Sort(vm.contextFiles)
-	if want := []string{Containerfile, "files/", "files/extra.txt"}; !slices.Equal(vm.contextFiles, want) {
+	if want := []string{resourcedir.BuilderContainerfile, "files/", "files/extra.txt"}; !slices.Equal(vm.contextFiles, want) {
 		t.Errorf("build context = %v, want %v", vm.contextFiles, want)
 	}
 }
 
 func TestRunDeletesLeftoverVmFirst(t *testing.T) {
-	vm := &fakeVm{status: statusRunning, disk: "/d"}
+	vm := &fakeVm{status: limactl.StatusRunning, disk: "/d"}
 
 	if err := newTestScaffolder(vm, &fakeImg{}).Run(t.Context(), artifact.Amd64, machineFs(), builderFs(),
 		filepath.Join(t.TempDir(), "out")); err != nil {

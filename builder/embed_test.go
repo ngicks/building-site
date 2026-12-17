@@ -12,6 +12,7 @@ func TestResource(t *testing.T) {
 		"artifact/podman-static/build.sh",
 		"builder/Containerfile",
 		"machine/scaffold/lima.yaml",
+		"machine/builder/lima.yaml",
 		"automation/.gitkeep",
 	}
 	for _, name := range want {

@@ -10,6 +10,8 @@ import (
 	"time"
 
 	"golang.org/x/sync/errgroup"
+
+	"github.com/ngicks/building-site/builder/internal/commwrap/limactl"
 )
 
 // copyContext streams the builder definition into guestContextDir as a tar.
@@ -49,7 +51,7 @@ func (s *Scaffolder) waitStopped(ctx context.Context, name string) error {
 			return err
 		}
 		switch status {
-		case statusStopped:
+		case limactl.StatusStopped:
 			return nil
 		case "":
 			return fmt.Errorf("VM %s disappeared", name)
@@ -60,22 +62,4 @@ func (s *Scaffolder) waitStopped(ctx context.Context, name string) error {
 		case <-t.C:
 		}
 	}
-}
-
-// deleteVm stops the VM gracefully when it runs, then deletes it. A graceful
-// stop comes first because a forced one can lose guest writes. The delete
-// is forced, so a failed stop still leaves no VM behind.
-func (s *Scaffolder) deleteVm(ctx context.Context, name string) error {
-	status, err := s.vm.Status(ctx, name)
-	if err != nil || status == "" {
-		return err
-	}
-	var stopErr error
-	if status == statusRunning {
-		stopErr = s.vm.Stop(ctx, name)
-	}
-	if err := s.vm.Delete(ctx, name); err != nil {
-		return errors.Join(stopErr, err)
-	}
-	return nil
 }
