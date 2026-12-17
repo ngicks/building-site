@@ -47,7 +47,6 @@ type EnsureOption struct {
 }
 
 type Result struct {
-	Arch artifact.Arch
 	// Path is the base disk.
 	Path string
 	// Skipped reports that the base disk was current and left alone.
@@ -84,7 +83,7 @@ func (s *Scaffolder) Ensure(ctx context.Context, opt EnsureOption) (Result, erro
 		return Result{}, err
 	}
 	base := filepath.Join(opt.Dir, BaseFile)
-	res := Result{Arch: opt.Arch, Path: base}
+	res := Result{Path: base}
 	if !opt.Recreate && s.current(opt.Dir, opt.Arch, hash) {
 		s.logf(opt.Arch, "%s is current", base)
 		res.Skipped = true

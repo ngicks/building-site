@@ -13,7 +13,7 @@ import (
 	"github.com/ngicks/building-site/builder/internal/build"
 	"github.com/ngicks/building-site/builder/internal/cfg"
 	"github.com/ngicks/building-site/builder/internal/commwrap/limactl"
-	"github.com/ngicks/building-site/builder/internal/resource"
+	"github.com/ngicks/building-site/builder/internal/resourcedir"
 )
 
 type BuildArtifactOption struct {
@@ -36,15 +36,24 @@ type BuildArtifactOption struct {
 
 // BuildArtifact builds the named artifact and returns the packed outputs.
 func BuildArtifact(ctx context.Context, opt BuildArtifactOption) ([]string, error) {
-	set, err := resource.Open(buildingsite.Resource(), opt.ResourceDirs)
+	rd, err := resourcedir.Open(buildingsite.Resource(), opt.ResourceDirs)
 	if err != nil {
 		return nil, err
 	}
-	dir, err := set.Artifact(opt.Name)
+	defer func() { _ = rd.Close() }()
+
+	artifacts, err := rd.Artifact()
 	if err != nil {
 		return nil, err
 	}
-	def, err := artifact.Load(opt.Name, dir)
+	// The build reads the definition's files until it returns, so the
+	// artifact dir stays open until then.
+	defer func() { _ = artifacts.Close() }()
+	unit, err := artifacts.Open(opt.Name)
+	if err != nil {
+		return nil, err
+	}
+	def, err := artifact.Load(opt.Name, unit.Fs)
 	if err != nil {
 		return nil, err
 	}
@@ -77,9 +86,16 @@ func BuildArtifact(ctx context.Context, opt BuildArtifactOption) ([]string, erro
 
 // ListArtifacts returns the artifact names over the resource layers.
 func ListArtifacts(resourceDirs []string) ([]string, error) {
-	set, err := resource.Open(buildingsite.Resource(), resourceDirs)
+	rd, err := resourcedir.Open(buildingsite.Resource(), resourceDirs)
 	if err != nil {
 		return nil, err
 	}
-	return set.Artifacts()
+	defer func() { _ = rd.Close() }()
+
+	artifacts, err := rd.Artifact()
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = artifacts.Close() }()
+	return artifacts.Names()
 }

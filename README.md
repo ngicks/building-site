@@ -37,7 +37,7 @@ builder/                 module github.com/ngicks/building-site/builder
   internal/service/        operations behind the CLI commands
   internal/artifact/       config.json parsing and validation
   internal/build/          generic build engine and runners
-  internal/resource/       layer resolution
+  internal/resourcedir/    layer resolution
   internal/commwrap/limactl/  limactl wrapper and VM sizing
   internal/tmpl/           text/template rendering
   internal/cfg/            cache base dir

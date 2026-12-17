@@ -15,10 +15,9 @@ import (
 )
 
 const (
-	artifactName   = "artifact"
-	builderName    = "builder"
-	machineName    = "machine"
-	automationName = "automation"
+	artifactName = "artifact"
+	builderName  = "builder"
+	machineName  = "machine"
 
 	// builtinName names the embedded layer in error messages.
 	builtinName = "built-in"
@@ -28,16 +27,6 @@ const (
 type ResourceDir struct {
 	// layers is ordered lowest precedence first.
 	layers []vroot.Fs[vroot.File]
-	// owned is set when the ResourceDir opened the layers itself.
-	owned bool
-}
-
-// New returns a ResourceDir over layers, lowest precedence first. Error
-// messages identify a layer by its Name.
-//
-// The ResourceDir does not own layers. The caller closes them.
-func New(layers ...vroot.Fs[vroot.File]) *ResourceDir {
-	return &ResourceDir{layers: layers}
 }
 
 // Open returns a ResourceDir whose lowest layer is builtin, followed by dirs
@@ -53,17 +42,10 @@ func Open(builtin fs.FS, dirs []string) (*ResourceDir, error) {
 		}
 		layers = append(layers, vroot.Widen(l))
 	}
-	return &ResourceDir{layers: layers, owned: true}, nil
+	return &ResourceDir{layers: layers}, nil
 }
 
-// Close closes the layers when Open created them. It does nothing for a
-// ResourceDir from New, whose caller owns the layers.
-func (r *ResourceDir) Close() error {
-	if !r.owned {
-		return nil
-	}
-	return closeAll(r.layers)
-}
+func (r *ResourceDir) Close() error { return closeAll(r.layers) }
 
 // Artifact opens the artifact/ dir of every layer that has one.
 func (r *ResourceDir) Artifact() (ArtifactDir, error) {
@@ -81,12 +63,6 @@ func (r *ResourceDir) Builder() (BuilderDir, error) {
 func (r *ResourceDir) Machine() (MachineDir, error) {
 	layers, err := r.open(machineName)
 	return MachineDir{layers: layers}, err
-}
-
-// Automation opens the automation/ dir of every layer that has one.
-func (r *ResourceDir) Automation() (AutomationDir, error) {
-	layers, err := r.open(automationName)
-	return AutomationDir{layers: layers}, err
 }
 
 // open returns the category dir of every layer that has it, in layer order.

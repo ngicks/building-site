@@ -46,7 +46,7 @@ func readString(t *testing.T, fsys fs.FS, name string) string {
 }
 
 func TestMachineHighestLayerProvidesUnitWholesale(t *testing.T) {
-	r := New(
+	r := newResourceDir(
 		mapLayer("low", "machine/m/lima.yaml", "machine/m/extra"),
 		mapLayer("high", "machine/m/lima.yaml"),
 	)
@@ -67,7 +67,7 @@ func TestMachineHighestLayerProvidesUnitWholesale(t *testing.T) {
 }
 
 func TestMachineEmptyDirShadowsNothing(t *testing.T) {
-	r := New(
+	r := newResourceDir(
 		mapLayer("low", "machine/m/lima.yaml"),
 		mapLayer("high", "machine/m/"),
 	)
@@ -82,7 +82,7 @@ func TestMachineEmptyDirShadowsNothing(t *testing.T) {
 }
 
 func TestMachineNonDirectoryIsAnError(t *testing.T) {
-	r := New(
+	r := newResourceDir(
 		mapLayer("low", "machine/m/lima.yaml"),
 		mapLayer("high", "machine/m"),
 	)
@@ -93,8 +93,35 @@ func TestMachineNonDirectoryIsAnError(t *testing.T) {
 	}
 }
 
+func TestMachinePlainFileInOnlyLayerIsAnError(t *testing.T) {
+	r := newResourceDir(mapLayer("low", "machine/.gitkeep", "machine/m/lima.yaml"))
+
+	if _, err := openMachine(t, r, ".gitkeep"); err == nil {
+		t.Fatal("Open succeeded for a plain file under machine/")
+	}
+}
+
+func TestMachineLaterLayerWins(t *testing.T) {
+	r := newResourceDir(
+		mapLayer("builtin", "machine/dev/a.yaml"),
+		mapLayer("first", "machine/dev/a.yaml"),
+		mapLayer("second", "machine/dev/z.yaml"),
+	)
+
+	u, err := openMachine(t, r, "dev")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := readString(t, u.Fs, "z.yaml"); got != "second" {
+		t.Errorf("z.yaml comes from %q, want second", got)
+	}
+	if _, err := fs.Stat(u.Fs, "a.yaml"); !errors.Is(err, fs.ErrNotExist) {
+		t.Errorf("a.yaml from a lower layer leaked into the unit: err = %v", err)
+	}
+}
+
 func TestMachineOtherNamesComeFromAnyLayer(t *testing.T) {
-	r := New(
+	r := newResourceDir(
 		mapLayer("low", "machine/a/lima.yaml"),
 		mapLayer("high", "machine/b/lima.yaml"),
 	)
@@ -111,7 +138,7 @@ func TestMachineOtherNamesComeFromAnyLayer(t *testing.T) {
 }
 
 func TestMachineMissingIsNotExist(t *testing.T) {
-	r := New(mapLayer("low", "machine/a/lima.yaml", "machine/empty/"))
+	r := newResourceDir(mapLayer("low", "machine/a/lima.yaml", "machine/empty/"))
 
 	for _, name := range []string{"none", "empty"} {
 		if _, err := openMachine(t, r, name); !errors.Is(err, fs.ErrNotExist) {
@@ -121,9 +148,9 @@ func TestMachineMissingIsNotExist(t *testing.T) {
 }
 
 func TestMachineInvalidName(t *testing.T) {
-	r := New(mapLayer("low", "machine/a/b/lima.yaml"))
+	r := newResourceDir(mapLayer("low", "machine/a/b/lima.yaml"))
 
-	for _, name := range []string{"", ".", "a/b", "../a"} {
+	for _, name := range []string{"", ".", "..", "a/b", "../a", "/abs"} {
 		if _, err := openMachine(t, r, name); err == nil {
 			t.Errorf("Open(%q) succeeded", name)
 		}
@@ -131,7 +158,7 @@ func TestMachineInvalidName(t *testing.T) {
 }
 
 func TestBuilderIsOneUnit(t *testing.T) {
-	r := New(
+	r := newResourceDir(
 		mapLayer("low", "builder/Containerfile", "builder/extra"),
 		mapLayer("mid", "builder/"),
 		mapLayer("high", "builder/Containerfile"),
@@ -156,7 +183,7 @@ func TestBuilderIsOneUnit(t *testing.T) {
 }
 
 func TestBuilderMissingIsNotExist(t *testing.T) {
-	r := New(mapLayer("low", "builder/"), mapLayer("high", "machine/m/x"))
+	r := newResourceDir(mapLayer("low", "builder/"), mapLayer("high", "machine/m/x"))
 	d, err := r.Builder()
 	if err != nil {
 		t.Fatal(err)
@@ -165,6 +192,26 @@ func TestBuilderMissingIsNotExist(t *testing.T) {
 
 	if _, err := d.Open(); !errors.Is(err, fs.ErrNotExist) {
 		t.Errorf("err = %v, want fs.ErrNotExist", err)
+	}
+}
+
+func TestBuilderIndependentOfOtherCategories(t *testing.T) {
+	r := newResourceDir(
+		mapLayer("low", "builder/vm.yaml", "artifact/a/config.json"),
+		mapLayer("high", "artifact/a/config.json"),
+	)
+	d, err := r.Builder()
+	if err != nil {
+		t.Fatal(err)
+	}
+	closeOnCleanup(t, d)
+
+	u, err := d.Open()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := readString(t, u.Fs, "vm.yaml"); got != "low" {
+		t.Errorf("vm.yaml comes from %q, want low", got)
 	}
 }
 
@@ -198,8 +245,73 @@ func TestOpenLayersDirsOverBuiltin(t *testing.T) {
 	}
 }
 
+func TestOpenTwoDirLayers(t *testing.T) {
+	builtin := fstest.MapFS{
+		"artifact/ps/config.json":  &fstest.MapFile{Data: []byte("builtin")},
+		"artifact/ps/overlay/etc":  &fstest.MapFile{Data: []byte("builtin")},
+		"builder/Containerfile":    &fstest.MapFile{Data: []byte("builtin")},
+		"machine/dev/lima.yaml":    &fstest.MapFile{Data: []byte("builtin")},
+		"machine/ci/lima.yaml":     &fstest.MapFile{Data: []byte("builtin")},
+		"machine/ci/builtin-extra": &fstest.MapFile{Data: []byte("builtin")},
+	}
+	low := t.TempDir()
+	high := t.TempDir()
+	writeFile(t, filepath.Join(low, "artifact", "ps", "config.json"), "low")
+	writeFile(t, filepath.Join(low, "machine", "dev", "lima.yaml"), "low")
+	writeFile(t, filepath.Join(high, "artifact", "ps", "config.json"), "high")
+	writeFile(t, filepath.Join(high, "artifact", "ps", "overlay", "x"), "high")
+	writeFile(t, filepath.Join(high, "machine", "qa", "lima.yaml"), "high")
+
+	r, err := Open(builtin, []string{low, high})
+	if err != nil {
+		t.Fatal(err)
+	}
+	closeOnCleanup(t, r)
+
+	artifacts, err := r.Artifact()
+	if err != nil {
+		t.Fatal(err)
+	}
+	closeOnCleanup(t, artifacts)
+	ps, err := artifacts.Open("ps")
+	if err != nil {
+		t.Fatal(err)
+	}
+	assertFiles(t, ps.Fs, map[string]string{"config.json": "high", "overlay/x": "high"})
+
+	for name, want := range map[string]string{"dev": "low", "ci": "builtin", "qa": "high"} {
+		u, err := openMachine(t, r, name)
+		if err != nil {
+			t.Fatalf("%s: %v", name, err)
+		}
+		if got := readString(t, u.Fs, "lima.yaml"); got != want {
+			t.Errorf("%s comes from %q, want %q", name, got, want)
+		}
+	}
+
+	builder, err := r.Builder()
+	if err != nil {
+		t.Fatal(err)
+	}
+	closeOnCleanup(t, builder)
+	u, err := builder.Open()
+	if err != nil {
+		t.Fatal(err)
+	}
+	assertFiles(t, u.Fs, map[string]string{"Containerfile": "builtin"})
+}
+
 func TestOpenRejectsMissingDir(t *testing.T) {
-	if _, err := Open(fstest.MapFS{}, []string{filepath.Join(t.TempDir(), "none")}); err == nil {
-		t.Fatal("Open succeeded with a missing resource dir")
+	_, err := Open(fstest.MapFS{}, []string{filepath.Join(t.TempDir(), "none")})
+	if !errors.Is(err, fs.ErrNotExist) {
+		t.Fatalf("err = %v, want fs.ErrNotExist", err)
+	}
+}
+
+func TestOpenRejectsFile(t *testing.T) {
+	p := filepath.Join(t.TempDir(), "file")
+	writeFile(t, p, "")
+	if _, err := Open(fstest.MapFS{}, []string{p}); err == nil {
+		t.Fatal("Open succeeded with a plain file as resource dir")
 	}
 }

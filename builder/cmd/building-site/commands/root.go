@@ -65,8 +65,7 @@ func rootCmd() *cobra.Command {
 	// the RunE closure to forward captured values into runRoot.
 
 	// TODO: wire additional subcommands here, passing &flagResourceDirs to the
-	// ones that read resources, e.g.:
-	//   builderCmd(cmd, &flagResourceDirs)
+	// ones that read resources, as artifactCmd and bootstrapCmd do.
 
 	// TODO: you may add initialization logic for root internal service construct here.
 

@@ -9,6 +9,12 @@ import (
 	"github.com/ngicks/go-fsys-helper/vroot"
 )
 
+// newResourceDir returns a ResourceDir over layers, lowest precedence first,
+// without the built-in layer that Open always adds.
+func newResourceDir(layers ...vroot.Fs[vroot.File]) *ResourceDir {
+	return &ResourceDir{layers: layers}
+}
+
 func layer(name string, files ...string) vroot.Fs[vroot.File] {
 	m := fstest.MapFS{}
 	for _, f := range files {
@@ -44,7 +50,7 @@ func closeOnCleanup(t *testing.T, c io.Closer) {
 }
 
 func TestCategoryOpensEveryLayerThatHasIt(t *testing.T) {
-	r := New(
+	r := newResourceDir(
 		layer("low", "artifact/a/config.json", "machine/m/x"),
 		layer("mid", "machine/m/y"),
 		layer("high", "artifact/b/config.json"),
@@ -72,7 +78,7 @@ func TestCategoryOpensEveryLayerThatHasIt(t *testing.T) {
 }
 
 func TestCategoryInNoLayerOpensEmpty(t *testing.T) {
-	r := New(layer("low", "artifact/a/config.json"))
+	r := newResourceDir(layer("low", "artifact/a/config.json"))
 
 	builder, err := r.Builder()
 	if err != nil {
@@ -81,18 +87,10 @@ func TestCategoryInNoLayerOpensEmpty(t *testing.T) {
 	if len(builder.layers) != 0 {
 		t.Errorf("builder has %d layers, want 0", len(builder.layers))
 	}
-
-	automation, err := r.Automation()
-	if err != nil {
-		t.Fatal(err)
-	}
-	if len(automation.layers) != 0 {
-		t.Errorf("automation has %d layers, want 0", len(automation.layers))
-	}
 }
 
 func TestNonDirectoryCategoryIsAnError(t *testing.T) {
-	r := New(
+	r := newResourceDir(
 		layer("low", "builder/Containerfile"),
 		layer("high", "builder"),
 	)

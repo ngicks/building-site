@@ -1,5 +1,5 @@
-// Package cfg resolves the directories building-site reads and writes. Each artifact
-// kind nests its own subdirectory under Base.
+// Package cfg resolves the directories building-site reads and writes. Each
+// artifact nests its own subdirectory under CacheDir.
 package cfg
 
 import (
