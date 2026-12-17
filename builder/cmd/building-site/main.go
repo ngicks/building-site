@@ -8,7 +8,7 @@ import (
 	"sync"
 
 	"github.com/ngicks/building-site/builder/cmd/building-site/commands"
-	"github.com/ngicks/building-site/builder/internal/cmdsignals"
+	"github.com/ngicks/building-site/builder/internal/zzscaffolding/cmdsignals"
 )
 
 func main() {

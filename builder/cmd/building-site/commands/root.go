@@ -9,7 +9,7 @@ import (
 	"github.com/ngicks/go-common/contextkey"
 	"github.com/spf13/cobra"
 
-	"github.com/ngicks/building-site/builder/internal/loggerfactory"
+	"github.com/ngicks/building-site/builder/internal/zzscaffolding/loggerfactory"
 )
 
 func Execute(ctx context.Context) error {

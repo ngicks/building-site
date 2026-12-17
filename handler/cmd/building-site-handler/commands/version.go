@@ -4,7 +4,7 @@ import (
 	"github.com/spf13/cobra"
 
 	"github.com/ngicks/building-site/handler/internal/libver"
-	"github.com/ngicks/building-site/handler/internal/versioninfo"
+	"github.com/ngicks/building-site/handler/internal/zzscaffolding/versioninfo"
 )
 
 func versionCmd(parent *cobra.Command) {
