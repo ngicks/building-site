@@ -20,15 +20,19 @@ func bootstrapCmd(parent *cobra.Command, flagResourceDirs *[]string) {
 		Short: "Create the builder VM's base disk",
 		Long: `Create the builder VM's base disk.
 
-A temporary Lima VM boots the machine definition "scaffold", builds the image
-of resource/builder inside itself, installs it over its own root and is turned
-into the base disk. One VM runs per target arch, each with a native guest of
-that arch.
+A temporary Lima VM boots the lima machine "scaffold/default", builds the image
+of the bootc machine "builder/default" inside itself, installs it over its own
+root and is turned into the base disk. One VM runs per target arch, each with a
+native guest of that arch.
+
+The units and the rootfs dir of "scaffold/default" are copied into the VM once,
+right after it is created. Those of "builder/default" are in the build context
+of its Containerfile.
 
 The base disk of each arch is written to
 ${XDG_CACHE_HOME:-$HOME/.cache}/ngicks/building-site/vm/builder-vm/<arch>/base.qcow2
-and its path is printed. A base disk made from the current definitions is
-left alone unless --recreate is given.`,
+and its path is printed. A base disk made from the current machine and unit
+definitions is left alone unless --recreate is given.`,
 		Args:              cobra.NoArgs,
 		ValidArgsFunction: cobra.NoFileCompletions,
 		RunE: func(cmd *cobra.Command, args []string) error {

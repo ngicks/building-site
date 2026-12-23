@@ -1,3 +1,4 @@
+// Package artifact holds the target architectures of builds.
 package artifact
 
 import "fmt"

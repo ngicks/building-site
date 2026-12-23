@@ -4,6 +4,7 @@ import (
 	"archive/tar"
 	"context"
 	"errors"
+	"fmt"
 	"io"
 	"io/fs"
 	"os"
@@ -15,8 +16,9 @@ import (
 	seekable "github.com/SaveTheRbtz/zstd-seekable-format-go/pkg"
 	"github.com/klauspost/compress/zstd"
 
-	"github.com/ngicks/building-site/builder/internal/artifact"
 	"github.com/ngicks/building-site/builder/internal/commwrap/limactl"
+	"github.com/ngicks/building-site/builder/internal/resourcedir"
+	"github.com/ngicks/building-site/builder/internal/resourcedir/configjson"
 )
 
 type fakeInstance struct {
@@ -132,10 +134,11 @@ func (f *fakeVm) Shell(_ context.Context, name string, args ...string) error {
 }
 
 const testConfig = `{
+  "type": "oci-artifact",
   "version": "v9.9.9",
   "archs": ["amd64", "arm64"],
   "source": {"type": "git", "url": "https://example.com/podman-static", "ref": "tags/{{ .Version }}", "dir": "podman-static"},
-  "runner": {"type": "lima", "lima": {"profile": "lima.yaml", "script": "build.sh", "args": ["{{ .GuestSourceDir }}", "{{ .Platform }}"]}},
+  "runner": {"type": "lima", "profile": "lima.yaml", "script": "build.sh", "args": ["{{ .GuestSourceDir }}", "{{ .Platform }}"]},
   "assemble": {
     "from": "build/asset/podman-linux-{{ .Arch }}",
     "prune": ["etc/containers/storage.conf.d", "etc/containers/containers.conf.d"],
@@ -158,16 +161,23 @@ func artifactFS(config string) fstest.MapFS {
 	}
 }
 
+// testRef is the artifact the tests build.
+var testRef = resourcedir.Ref{Name: "podman-static", Variant: "v1"}
+
 // loadDef parses dir's config.json the way resourcedir does.
-func loadDef(dir fstest.MapFS) (*artifact.Definition, error) {
-	cfg, err := artifact.Parse(dir["config.json"].Data)
+func loadDef(dir fstest.MapFS) (*Definition, error) {
+	cfg, err := configjson.ParseArtifact(dir["config.json"].Data)
 	if err != nil {
 		return nil, err
 	}
-	return artifact.NewDefinition("podman-static", dir, cfg)
+	oci, ok := cfg.Value().(configjson.OciArtifact)
+	if !ok {
+		return nil, fmt.Errorf("config.json holds %T", cfg.Value())
+	}
+	return NewDefinition(testRef, dir, oci)
 }
 
-func testDef(t *testing.T, dir fstest.MapFS) *artifact.Definition {
+func testDef(t *testing.T, dir fstest.MapFS) *Definition {
 	t.Helper()
 	def, err := loadDef(dir)
 	if err != nil {

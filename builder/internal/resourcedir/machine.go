@@ -1,187 +1,201 @@
 package resourcedir
 
 import (
+	"cmp"
+	"errors"
 	"fmt"
 	"io/fs"
+	"sync"
 
-	"github.com/ngicks/go-fsys-helper/vroot"
 	"go.yaml.in/yaml/v4"
+
+	"github.com/ngicks/building-site/builder/internal/resourcedir/configjson"
 )
 
 // MachineDir is the machine/ dir over the layers that have it.
 type MachineDir struct {
-	// layers is ordered lowest precedence first.
-	layers []vroot.Fs[vroot.File]
+	d     variantDir
+	units UnitDir
 }
 
-// Open returns the machine/<name> tree of the highest-precedence layer that
-// has it as a non-empty directory. Files never merge across layers. The error
-// wraps fs.ErrNotExist when no layer has it.
+// Open resolves the machine ref, following its [FromFile] chain. The error
+// wraps fs.ErrNotExist when no layer defines ref.
 //
 // The returned Machine is valid until d is closed.
-func (d MachineDir) Open(name string) (Machine, error) {
-	if !validUnitName(name) {
-		return Machine{}, fmt.Errorf("invalid machine name %q", name)
-	}
-	l, err := top(d.layers, name)
+func (d MachineDir) Open(ref Ref) (Machine, error) {
+	def, err := d.d.open(ref)
 	if err != nil {
-		return Machine{}, fmt.Errorf("machine %s: %w", name, err)
+		return Machine{}, err
 	}
-	sub, err := vroot.Sub(l, name)
-	if err != nil {
-		return Machine{}, fmt.Errorf("machine %s in layer %s: %w", name, l.Name(), err)
-	}
-	return Machine{name: name, u: unit{fsys: sub, layer: l.Name()}}, nil
+	m := Machine{def: def, units: d.units}
+	// Most methods need the config. Parsing it once logs its unknown members
+	// once.
+	m.config = sync.OnceValues(m.parseConfig)
+	return m, nil
 }
 
-func (d MachineDir) Close() error { return closeAll(d.layers) }
+func (d MachineDir) Close() error { return errors.Join(d.d.close(), d.units.Close()) }
 
-// Machine is the resolved machine definition machine/<name>.
+// Machine is the resolved machine definition machine/<name>/<variant>.
 type Machine struct {
-	name string
-	u    unit
+	def    definition
+	units  UnitDir
+	config func() (configjson.Machine, error)
 }
 
-// Fs returns the whole machine tree. [MachineLimaYaml] may refer to other
+func (m Machine) Ref() Ref { return m.def.ref }
+
+// From returns the ref the machine's own [FromFile] names, if it has one.
+func (m Machine) From() (Ref, bool) { return m.def.from, m.def.hasFrom }
+
+// Fs returns the resolved machine tree. Its Lima template may refer to other
 // files in it.
-func (m Machine) Fs() fs.FS { return m.u.ioFs() }
+func (m Machine) Fs() fs.FS { return m.def.ioFs() }
 
-// Layer names the layer that provides the machine definition.
-func (m Machine) Layer() string { return m.u.layer }
+// Layer names the layer that provides the machine's own dir.
+func (m Machine) Layer() string { return m.def.layer() }
 
-// LimaYaml reads and parses [MachineLimaYaml].
-func (m Machine) LimaYaml() (LimaYaml, error) {
-	b, err := m.u.read(MachineLimaYaml)
+// ConfigJson returns the parsed and validated [ConfigJson].
+func (m Machine) ConfigJson() (configjson.Machine, error) { return m.config() }
+
+func (m Machine) parseConfig() (configjson.Machine, error) {
+	b, err := m.def.read(ConfigJson)
 	if err != nil {
-		return LimaYaml{}, m.fileErr(err)
+		return configjson.Machine{}, m.def.fileErr(machineName, ConfigJson, err)
 	}
-	var y LimaYaml
-	if err := yaml.Unmarshal(b, &y); err != nil {
-		return LimaYaml{}, m.fileErr(err)
+	cfg, err := configjson.ParseMachine(b)
+	if err != nil {
+		return configjson.Machine{}, m.def.fileErr(machineName, ConfigJson, err)
 	}
-	return y, nil
+	return cfg, nil
 }
 
-// LimaYamlRaw opens [MachineLimaYaml] unparsed.
-func (m Machine) LimaYamlRaw() (RawFile, error) {
-	f, err := m.u.open(MachineLimaYaml)
+// ConfigJsonRaw opens [ConfigJson] unparsed.
+func (m Machine) ConfigJsonRaw() (RawFile, error) {
+	f, err := m.def.open(ConfigJson)
 	if err != nil {
-		return nil, m.fileErr(err)
+		return nil, m.def.fileErr(machineName, ConfigJson, err)
 	}
 	return f, nil
 }
 
-func (m Machine) fileErr(err error) error {
-	return fmt.Errorf("machine %s: %s in layer %s: %w", m.name, MachineLimaYaml, m.u.layer, err)
-}
-
-// LimaYaml models the keys of a Lima template that this code base reads or
-// injects. Every other key lands in Unknown, so no valid template is rejected.
-//
-// It describes the file alone. Values inherited through Base are not resolved.
-type LimaYaml struct {
-	MinimumLimaVersion string               `yaml:"minimumLimaVersion,omitempty"`
-	Base               LimaBase             `yaml:"base,omitempty"`
-	VmType             string               `yaml:"vmType,omitempty"`
-	Arch               string               `yaml:"arch,omitempty"`
-	Cpus               *int                 `yaml:"cpus,omitempty"`
-	Memory             string               `yaml:"memory,omitempty"`
-	Disk               string               `yaml:"disk,omitempty"`
-	Images             []LimaImage          `yaml:"images,omitempty"`
-	Mounts             []LimaMount          `yaml:"mounts,omitempty"`
-	AdditionalDisks    []LimaAdditionalDisk `yaml:"additionalDisks,omitempty"`
-	Containerd         *LimaContainerd      `yaml:"containerd,omitempty"`
-	Provision          []LimaProvision      `yaml:"provision,omitempty"`
-
-	Unknown map[string]any `yaml:",inline"`
-}
-
-// LimaBase is the list of templates a Lima template inherits from. Lima
-// accepts a single entry in place of the list.
-type LimaBase []LimaBaseLocator
-
-func (b *LimaBase) UnmarshalYAML(node *yaml.Node) error {
-	entries := []*yaml.Node{node}
-	if node.Kind == yaml.SequenceNode {
-		entries = node.Content
+// Units resolves the units [ConfigJson] lists, in its order. An error names
+// ConfigJson and the layer that provides it.
+func (m Machine) Units() ([]Unit, error) {
+	cfg, err := m.ConfigJson()
+	if err != nil {
+		return nil, err
 	}
-	out := make(LimaBase, len(entries))
-	for i, e := range entries {
-		// Decoding each entry here instead of the whole sequence keeps
-		// LimaBaseLocator's UnmarshalYAML in effect: Node.Decode does not
-		// promise to call nested Unmarshalers.
-		if err := out[i].UnmarshalYAML(e); err != nil {
-			return err
+	var names []string
+	switch c := cfg.Value().(type) {
+	case configjson.LimaMachine:
+		names = c.Units
+	case configjson.BootcMachine:
+		names = c.Units
+	}
+	units := make([]Unit, 0, len(names))
+	for _, name := range names {
+		ref, err := ParseRef(name)
+		if err != nil {
+			return nil, m.def.fileErr(machineName, ConfigJson, fmt.Errorf("units: %w", err))
 		}
+		u, err := m.units.Open(ref)
+		if err != nil {
+			return nil, m.def.fileErr(machineName, ConfigJson, err)
+		}
+		units = append(units, u)
 	}
-	*b = out
-	return nil
+	return units, nil
 }
 
-// LimaBaseLocator is one base template. Lima accepts a plain string as its
-// Url.
-type LimaBaseLocator struct {
-	Url    string `yaml:"url"`
-	Digest string `yaml:"digest,omitempty"`
-
-	Unknown map[string]any `yaml:",inline"`
-}
-
-func (l *LimaBaseLocator) UnmarshalYAML(node *yaml.Node) error {
-	if node.Kind == yaml.ScalarNode {
-		*l = LimaBaseLocator{Url: node.Value}
-		return nil
+// Rootfs returns the tree of [MachineRootfsDir]. ok is false when the machine
+// has none.
+func (m Machine) Rootfs() (rootfs fs.FS, ok bool, err error) {
+	info, err := m.def.fsys.Stat(MachineRootfsDir)
+	if errors.Is(err, fs.ErrNotExist) {
+		return nil, false, nil
 	}
-	type plain LimaBaseLocator
-	return node.Decode((*plain)(l))
-}
-
-type LimaImage struct {
-	Location string `yaml:"location"`
-	Arch     string `yaml:"arch,omitempty"`
-	Digest   string `yaml:"digest,omitempty"`
-
-	Unknown map[string]any `yaml:",inline"`
-}
-
-type LimaMount struct {
-	Location   string `yaml:"location"`
-	MountPoint string `yaml:"mountPoint,omitempty"`
-	Writable   *bool  `yaml:"writable,omitempty"`
-
-	Unknown map[string]any `yaml:",inline"`
-}
-
-// LimaAdditionalDisk attaches a Lima disk. Lima accepts a plain string as its
-// Name.
-type LimaAdditionalDisk struct {
-	Name       string `yaml:"name"`
-	Format     *bool  `yaml:"format,omitempty"`
-	FsType     string `yaml:"fsType,omitempty"`
-	MountPoint string `yaml:"mountPoint,omitempty"`
-
-	Unknown map[string]any `yaml:",inline"`
-}
-
-func (d *LimaAdditionalDisk) UnmarshalYAML(node *yaml.Node) error {
-	if node.Kind == yaml.ScalarNode {
-		*d = LimaAdditionalDisk{Name: node.Value}
-		return nil
+	if err == nil && !info.IsDir() {
+		err = errors.New("not a directory")
 	}
-	type plain LimaAdditionalDisk
-	return node.Decode((*plain)(d))
+	if err != nil {
+		return nil, false, m.def.fileErr(machineName, MachineRootfsDir, err)
+	}
+	rootfs, err = fs.Sub(m.Fs(), MachineRootfsDir)
+	return rootfs, err == nil, err
 }
 
-type LimaContainerd struct {
-	System *bool `yaml:"system,omitempty"`
-	User   *bool `yaml:"user,omitempty"`
-
-	Unknown map[string]any `yaml:",inline"`
+// Containerfile returns the path of the image definition in the resolved tree:
+// the one [ConfigJson] names, or [MachineContainerfile] when it names none. Only
+// a bootc machine has one.
+func (m Machine) Containerfile() (string, error) {
+	cfg, err := m.ConfigJson()
+	if err != nil {
+		return "", err
+	}
+	bootc, ok := cfg.Value().(configjson.BootcMachine)
+	if !ok {
+		return "", m.def.fileErr(machineName, ConfigJson, fmt.Errorf("type is not bootc but %T", cfg.Value()))
+	}
+	return cmp.Or(bootc.Containerfile, MachineContainerfile), nil
 }
 
-type LimaProvision struct {
-	Mode   string `yaml:"mode,omitempty"`
-	Script string `yaml:"script,omitempty"`
+// ContainerfileRaw opens the image definition [Machine.Containerfile] names.
+func (m Machine) ContainerfileRaw() (RawFile, error) {
+	name, err := m.Containerfile()
+	if err != nil {
+		return nil, err
+	}
+	f, err := m.def.open(name)
+	if err != nil {
+		return nil, m.def.fileErr(machineName, name, err)
+	}
+	return f, nil
+}
 
-	Unknown map[string]any `yaml:",inline"`
+// LimaProfile returns the path of the Lima template in the resolved tree: the
+// profile [ConfigJson] names, or [MachineLimaYaml] when it names none.
+func (m Machine) LimaProfile() (string, error) {
+	cfg, err := m.ConfigJson()
+	if err != nil {
+		return "", err
+	}
+	var profile string
+	switch c := cfg.Value().(type) {
+	case configjson.LimaMachine:
+		profile = c.Profile
+	case configjson.BootcMachine:
+		profile = c.Profile
+	}
+	return cmp.Or(profile, MachineLimaYaml), nil
+}
+
+// LimaYaml reads and parses the Lima template [Machine.LimaProfile] names.
+func (m Machine) LimaYaml() (LimaYaml, error) {
+	name, err := m.LimaProfile()
+	if err != nil {
+		return LimaYaml{}, err
+	}
+	b, err := m.def.read(name)
+	if err != nil {
+		return LimaYaml{}, m.def.fileErr(machineName, name, err)
+	}
+	var y LimaYaml
+	if err := yaml.Unmarshal(b, &y); err != nil {
+		return LimaYaml{}, m.def.fileErr(machineName, name, err)
+	}
+	return y, nil
+}
+
+// LimaYamlRaw opens the Lima template [Machine.LimaProfile] names unparsed.
+func (m Machine) LimaYamlRaw() (RawFile, error) {
+	name, err := m.LimaProfile()
+	if err != nil {
+		return nil, err
+	}
+	f, err := m.def.open(name)
+	if err != nil {
+		return nil, m.def.fileErr(machineName, name, err)
+	}
+	return f, nil
 }

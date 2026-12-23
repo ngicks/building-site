@@ -1,12 +1,10 @@
 package scaffold
 
 import (
-	"archive/tar"
 	"context"
 	"errors"
 	"fmt"
 	"io"
-	"io/fs"
 	"time"
 
 	"golang.org/x/sync/errgroup"
@@ -14,24 +12,30 @@ import (
 	"github.com/ngicks/building-site/builder/internal/commwrap/limactl"
 )
 
-// copyContext streams the builder definition into guestContextDir as a tar.
-// Streaming avoids limactl copy, whose directory semantics differ between its
-// rsync and scp backends.
-func (s *Scaffolder) copyContext(ctx context.Context, name string, builder fs.FS) error {
+// copyRootfs lays trees over the root of the guest.
+func (s *Scaffolder) copyRootfs(ctx context.Context, name string, trees []tree) error {
+	return s.sendTar(ctx, name, trees, "sudo", "bash", "-c", copyRootfsScript, "copy-rootfs")
+}
+
+// copyContext makes guestContextDir hold exactly trees.
+func (s *Scaffolder) copyContext(ctx context.Context, name string, trees []tree) error {
+	return s.sendTar(ctx, name, trees, "sudo", "sh", "-c",
+		`rm -rf "$1" && mkdir -p "$1" && tar -x -C "$1" -f -`, "sh", guestContextDir)
+}
+
+// sendTar runs args in the guest with trees as a tar on stdin. Streaming
+// avoids limactl copy, whose directory semantics differ between its rsync and
+// scp backends.
+func (s *Scaffolder) sendTar(ctx context.Context, name string, trees []tree, args ...string) error {
 	pr, pw := io.Pipe()
 	var g errgroup.Group
 	g.Go(func() error {
-		tw := tar.NewWriter(pw)
-		err := tw.AddFS(builder)
-		if err == nil {
-			err = tw.Close()
-		}
+		err := writeTar(pw, trees)
 		_ = pw.CloseWithError(err)
 		return err
 	})
 	g.Go(func() error {
-		err := s.vm.ShellInput(ctx, name, pr, "sudo", "sh", "-c",
-			`rm -rf "$1" && mkdir -p "$1" && tar -x -C "$1" -f -`, "sh", guestContextDir)
+		err := s.vm.ShellInput(ctx, name, pr, args...)
 		// Unblocks the writer when the guest side ends early.
 		_ = pr.CloseWithError(errors.Join(err, io.ErrClosedPipe))
 		return err

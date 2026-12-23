@@ -31,6 +31,7 @@ type fakeVm struct {
 	status  string
 	disks   []string
 	created limactl.Overrides
+	profile string
 	// fail makes the call whose record starts with the key fail.
 	fail map[string]error
 	// startErrButRunning makes Create and Start fail while the VM runs.
@@ -59,6 +60,7 @@ func (f *fakeVm) Create(_ context.Context, name string, profile fs.FS, profileNa
 		return err
 	}
 	f.created = ov
+	f.profile = profileName
 	f.status = limactl.StatusRunning
 	if f.startErrButRunning {
 		return errors.New("failed to unmarshal as events.Event")
@@ -117,8 +119,12 @@ func newTestMachine(vm *fakeVm) *Machine {
 
 func upOpt(t *testing.T, dir string) UpOption {
 	t.Helper()
+	unit := "machine/" + MachineRef().String() + "/"
 	rd, err := resourcedir.Open(fstest.MapFS{
-		"machine/" + MachineName + "/" + resourcedir.MachineLimaYaml: &fstest.MapFile{Data: []byte("vmType: qemu\n")},
+		unit + resourcedir.ConfigJson: &fstest.MapFile{Data: []byte(`{"type":"bootc","profile":"vm.yaml","units":["u/v"]}`)},
+		unit + "vm.yaml":              &fstest.MapFile{Data: []byte("vmType: qemu\n")},
+		unit + "rootfs/etc/x":         &fstest.MapFile{},
+		"unit/u/v/etc/y":              &fstest.MapFile{},
 	}, nil)
 	if err != nil {
 		t.Fatal(err)
@@ -129,7 +135,7 @@ func upOpt(t *testing.T, dir string) UpOption {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _ = machines.Close() })
-	machine, err := machines.Open(MachineName)
+	machine, err := machines.Open(MachineRef())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -169,6 +175,8 @@ func TestUpCreatesInstanceAndDataDisk(t *testing.T) {
 	if want := (Result{Arch: artifact.Amd64, Instance: testInstance, State: StateCreated}); res != want {
 		t.Errorf("result = %+v, want %+v", res, want)
 	}
+	// The image of a bootc machine holds its units and rootfs, so no call
+	// copies them.
 	want := []string{"disk-create " + testDisk, "create " + testInstance, mountCheck}
 	if !slices.Equal(vm.calls, want) {
 		t.Errorf("calls = %v, want %v", vm.calls, want)
@@ -180,6 +188,9 @@ func TestUpCreatesInstanceAndDataDisk(t *testing.T) {
 	wantDisks := []limactl.AdditionalDisk{{Name: testDisk, Format: true, FsType: "ext4", MountPoint: dataMountPoint}}
 	if !slices.Equal(vm.created.AdditionalDisks, wantDisks) {
 		t.Errorf("additional disks = %+v, want %+v", vm.created.AdditionalDisks, wantDisks)
+	}
+	if vm.profile != "vm.yaml" {
+		t.Errorf("profile = %q, want the one config.json names", vm.profile)
 	}
 	if vm.created.Arch != "x86_64" || vm.created.Cpus != 2 || vm.created.Memory != "1024MiB" {
 		t.Errorf("overrides = %+v", vm.created)

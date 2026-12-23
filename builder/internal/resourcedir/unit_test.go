@@ -2,10 +2,10 @@ package resourcedir
 
 import (
 	"errors"
-	"io"
 	"io/fs"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"testing/fstest"
@@ -13,346 +13,253 @@ import (
 	"github.com/ngicks/go-fsys-helper/vroot"
 )
 
-// mapLayer builds a layer whose keys ending in "/" are empty dirs and whose
-// other keys are files holding the layer name.
-func mapLayer(name string, paths ...string) vroot.Fs[vroot.File] {
-	m := fstest.MapFS{}
-	for _, p := range paths {
-		if d, ok := strings.CutSuffix(p, "/"); ok {
-			m[d] = &fstest.MapFile{Mode: fs.ModeDir | 0o755}
-			continue
-		}
-		m[p] = &fstest.MapFile{Data: []byte(name)}
-	}
-	return vroot.FromIoFs(m, name)
-}
-
-func openMachine(t *testing.T, r *ResourceDir, name string) (Machine, error) {
+func openUnit(t *testing.T, r *ResourceDir, ref Ref) (Unit, error) {
 	t.Helper()
-	d, err := r.Machine()
+	d, err := r.Unit()
 	if err != nil {
 		t.Fatal(err)
 	}
 	closeOnCleanup(t, d)
-	return d.Open(name)
+	return d.Open(ref)
 }
 
-func readString(t *testing.T, fsys fs.FS, name string) string {
-	t.Helper()
-	b, err := fs.ReadFile(fsys, name)
-	if err != nil {
-		t.Fatal(err)
-	}
-	return string(b)
-}
-
-func TestMachineHighestLayerProvidesUnitWholesale(t *testing.T) {
+func TestUnitIsAnyNonEmptyDir(t *testing.T) {
 	r := newResourceDir(
-		mapLayer("low", "machine/m/lima.yaml", "machine/m/extra"),
-		mapLayer("high", "machine/m/lima.yaml"),
+		mapLayer("low", "unit/u/v/etc/a", "unit/u/v/etc/b", "unit/u/w/etc/a", "unit/empty/v/"),
+		mapLayer("high", "unit/u/v/etc/a", "unit/u/w/"),
 	)
 
-	u, err := openMachine(t, r, "m")
-	if err != nil {
-		t.Fatal(err)
-	}
-	if got := readString(t, u.Fs(), "lima.yaml"); got != "high" {
-		t.Errorf("lima.yaml comes from %q, want high", got)
-	}
-	if _, err := fs.Stat(u.Fs(), "extra"); !errors.Is(err, fs.ErrNotExist) {
-		t.Errorf("extra from the lower layer leaked into the unit: err = %v", err)
-	}
-	if u.Layer() != "high" {
-		t.Errorf("Layer = %q, want high", u.Layer())
-	}
-}
-
-func TestMachineEmptyDirShadowsNothing(t *testing.T) {
-	r := newResourceDir(
-		mapLayer("low", "machine/m/lima.yaml"),
-		mapLayer("high", "machine/m/"),
-	)
-
-	u, err := openMachine(t, r, "m")
-	if err != nil {
-		t.Fatal(err)
-	}
-	if got := readString(t, u.Fs(), "lima.yaml"); got != "low" {
-		t.Errorf("lima.yaml comes from %q, want low", got)
-	}
-}
-
-func TestMachineNonDirectoryIsAnError(t *testing.T) {
-	r := newResourceDir(
-		mapLayer("low", "machine/m/lima.yaml"),
-		mapLayer("high", "machine/m"),
-	)
-
-	_, err := openMachine(t, r, "m")
-	if err == nil || !strings.Contains(err.Error(), "high") {
-		t.Fatalf("err = %v, want a non-directory error naming layer high", err)
-	}
-}
-
-func TestMachinePlainFileInOnlyLayerIsAnError(t *testing.T) {
-	r := newResourceDir(mapLayer("low", "machine/.gitkeep", "machine/m/lima.yaml"))
-
-	if _, err := openMachine(t, r, ".gitkeep"); err == nil {
-		t.Fatal("Open succeeded for a plain file under machine/")
-	}
-}
-
-func TestMachineLaterLayerWins(t *testing.T) {
-	r := newResourceDir(
-		mapLayer("builtin", "machine/dev/a.yaml"),
-		mapLayer("first", "machine/dev/a.yaml"),
-		mapLayer("second", "machine/dev/z.yaml"),
-	)
-
-	u, err := openMachine(t, r, "dev")
-	if err != nil {
-		t.Fatal(err)
-	}
-	if got := readString(t, u.Fs(), "z.yaml"); got != "second" {
-		t.Errorf("z.yaml comes from %q, want second", got)
-	}
-	if _, err := fs.Stat(u.Fs(), "a.yaml"); !errors.Is(err, fs.ErrNotExist) {
-		t.Errorf("a.yaml from a lower layer leaked into the unit: err = %v", err)
-	}
-}
-
-func TestMachineOtherNamesComeFromAnyLayer(t *testing.T) {
-	r := newResourceDir(
-		mapLayer("low", "machine/a/lima.yaml"),
-		mapLayer("high", "machine/b/lima.yaml"),
-	)
-
-	for name, want := range map[string]string{"a": "low", "b": "high"} {
-		u, err := openMachine(t, r, name)
+	// The highest layer provides the unit wholesale, and an empty dir shadows
+	// nothing.
+	for variant, want := range map[string]map[string]string{
+		"v": {"etc/a": "high"},
+		"w": {"etc/a": "low"},
+	} {
+		u, err := openUnit(t, r, Ref{"u", variant})
 		if err != nil {
-			t.Fatalf("%s: %v", name, err)
+			t.Fatal(err)
 		}
-		if got := readString(t, u.Fs(), "lima.yaml"); got != want {
-			t.Errorf("%s comes from %q, want %q", name, got, want)
+		assertFiles(t, u.Fs(), want)
+	}
+	for _, ref := range []Ref{{"empty", "v"}, {"none", "v"}} {
+		if _, err := openUnit(t, r, ref); !errors.Is(err, fs.ErrNotExist) {
+			t.Errorf("%s: err = %v, want fs.ErrNotExist", ref, err)
 		}
 	}
 }
 
-func TestMachineMissingIsNotExist(t *testing.T) {
-	r := newResourceDir(mapLayer("low", "machine/a/lima.yaml", "machine/empty/"))
-
-	for _, name := range []string{"none", "empty"} {
-		if _, err := openMachine(t, r, name); !errors.Is(err, fs.ErrNotExist) {
-			t.Errorf("%s: err = %v, want fs.ErrNotExist", name, err)
-		}
-	}
-}
-
-func TestMachineInvalidName(t *testing.T) {
-	r := newResourceDir(mapLayer("low", "machine/a/b/lima.yaml"))
-
-	for _, name := range []string{"", ".", "..", "a/b", "../a", "/abs"} {
-		if _, err := openMachine(t, r, name); err == nil {
-			t.Errorf("Open(%q) succeeded", name)
-		}
-	}
-}
-
-func TestBuilderIsOneUnit(t *testing.T) {
+func TestUnitInheritsAndLeavesFromOut(t *testing.T) {
 	r := newResourceDir(
-		mapLayer("low", "builder/Containerfile", "builder/extra"),
-		mapLayer("mid", "builder/"),
-		mapLayer("high", "builder/Containerfile"),
-		mapLayer("top", "machine/m/lima.yaml"),
+		vroot.FromIoFs(fstest.MapFS{
+			"unit/u/base/etc/a": file("base a"),
+			"unit/u/base/etc/b": file("base b"),
+		}, "low"),
+		vroot.FromIoFs(fstest.MapFS{
+			"unit/u/mid/from":      file("u/base\n"),
+			"unit/u/mid/etc/b":     file("mid b"),
+			"unit/u/top/from":      file("u/mid\n"),
+			"unit/u/top/opt/from":  file("a file of the unit"),
+			"unit/u/onlyfrom/from": file("u/base"),
+			"unit/u/loop/from":     file("u/loop"),
+			"unit/u/missing/from":  file("u/none"),
+		}, "high"),
 	)
-	d, err := r.Builder()
-	if err != nil {
-		t.Fatal(err)
-	}
-	closeOnCleanup(t, d)
 
-	u, err := d.Open()
-	if err != nil {
-		t.Fatal(err)
+	for variant, want := range map[string]map[string]string{
+		"mid":      {"etc/a": "base a", "etc/b": "mid b"},
+		"top":      {"etc/a": "base a", "etc/b": "mid b", "opt/from": "a file of the unit"},
+		"onlyfrom": {"etc/a": "base a", "etc/b": "base b"},
+	} {
+		u, err := openUnit(t, r, Ref{"u", variant})
+		if err != nil {
+			t.Fatal(err)
+		}
+		assertFiles(t, u.Fs(), want)
+		if _, err := fs.Lstat(u.Fs(), FromFile); !errors.Is(err, fs.ErrNotExist) {
+			t.Errorf("%s: Lstat(from) = %v, want fs.ErrNotExist", variant, err)
+		}
 	}
-	if got := readString(t, u.Fs(), "Containerfile"); got != "high" {
-		t.Errorf("Containerfile comes from %q, want high", got)
-	}
-	if u.Layer() != "high" {
-		t.Errorf("Layer = %q, want high", u.Layer())
-	}
-	if _, err := fs.Stat(u.Fs(), "extra"); !errors.Is(err, fs.ErrNotExist) {
-		t.Errorf("extra from the lower layer leaked into the unit: err = %v", err)
+	for _, variant := range []string{"loop", "missing"} {
+		_, err := openUnit(t, r, Ref{"u", variant})
+		if err == nil || !strings.Contains(err.Error(), "unit u/"+variant+": from in layer high") {
+			t.Errorf("%s: err = %v, want it to name the from file and its layer", variant, err)
+		}
 	}
 }
 
-func TestBuilderMissingIsNotExist(t *testing.T) {
-	r := newResourceDir(mapLayer("low", "builder/"), mapLayer("high", "machine/m/x"))
-	d, err := r.Builder()
-	if err != nil {
-		t.Fatal(err)
-	}
-	closeOnCleanup(t, d)
-
-	if _, err := d.Open(); !errors.Is(err, fs.ErrNotExist) {
-		t.Errorf("err = %v, want fs.ErrNotExist", err)
-	}
-}
-
-func TestBuilderIndependentOfOtherCategories(t *testing.T) {
-	r := newResourceDir(
-		mapLayer("low", "builder/vm.yaml", "artifact/a/config.json"),
-		mapLayer("high", "artifact/a/config.json"),
-	)
-	d, err := r.Builder()
-	if err != nil {
-		t.Fatal(err)
-	}
-	closeOnCleanup(t, d)
-
-	u, err := d.Open()
-	if err != nil {
-		t.Fatal(err)
-	}
-	if got := readString(t, u.Fs(), "vm.yaml"); got != "low" {
-		t.Errorf("vm.yaml comes from %q, want low", got)
-	}
-}
-
-func TestOpenLayersDirsOverBuiltin(t *testing.T) {
-	builtin := fstest.MapFS{
-		"machine/m/lima.yaml": &fstest.MapFile{Data: []byte("builtin")},
-		"machine/n/lima.yaml": &fstest.MapFile{Data: []byte("builtin")},
-	}
+// TestUnitKeepsModesAndSymlinks uses an OS dir, the only kind of layer that
+// has either.
+func TestUnitKeepsModesAndSymlinks(t *testing.T) {
 	dir := t.TempDir()
-	if err := os.MkdirAll(filepath.Join(dir, "machine", "m"), 0o755); err != nil {
+	base := filepath.Join(dir, "unit", "u", "base")
+	writeFile(t, filepath.Join(base, "usr", "bin", "tool"), "x")
+	if err := os.Chmod(filepath.Join(base, "usr", "bin", "tool"), 0o750); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(filepath.Join(dir, "machine", "m", "lima.yaml"), []byte("dir"), 0o644); err != nil {
+	const target = "/usr/lib/systemd/system/x.service"
+	if err := os.Symlink(target, filepath.Join(base, "usr", "x.service")); err != nil {
 		t.Fatal(err)
 	}
-
-	r, err := Open(builtin, []string{dir})
+	writeFile(t, filepath.Join(dir, "unit", "u", "child", "from"), "u/base")
+	r, err := Open(fstest.MapFS{}, []string{dir})
 	if err != nil {
 		t.Fatal(err)
 	}
 	closeOnCleanup(t, r)
 
-	for name, want := range map[string]string{"m": "dir", "n": "builtin"} {
-		u, err := openMachine(t, r, name)
+	for _, variant := range []string{"base", "child"} {
+		u, err := openUnit(t, r, Ref{"u", variant})
 		if err != nil {
-			t.Fatalf("%s: %v", name, err)
+			t.Fatal(err)
 		}
-		if got := readString(t, u.Fs(), "lima.yaml"); got != want {
-			t.Errorf("%s comes from %q, want %q", name, got, want)
+		if info, err := fs.Lstat(u.Fs(), "usr/bin/tool"); err != nil || info.Mode() != 0o750 {
+			t.Errorf("%s: tool = %v, %v; want mode 0750", variant, info, err)
+		}
+		if got, err := fs.ReadLink(u.Fs(), "usr/x.service"); err != nil || got != target {
+			t.Errorf("%s: link = %q, %v; want %s", variant, got, err, target)
 		}
 	}
 }
 
-func TestOpenTwoDirLayers(t *testing.T) {
-	builtin := fstest.MapFS{
-		"artifact/ps/config.json":  &fstest.MapFile{Data: []byte("builtin")},
-		"artifact/ps/overlay/etc":  &fstest.MapFile{Data: []byte("builtin")},
-		"builder/Containerfile":    &fstest.MapFile{Data: []byte("builtin")},
-		"machine/dev/lima.yaml":    &fstest.MapFile{Data: []byte("builtin")},
-		"machine/ci/lima.yaml":     &fstest.MapFile{Data: []byte("builtin")},
-		"machine/ci/builtin-extra": &fstest.MapFile{Data: []byte("builtin")},
-	}
-	low := t.TempDir()
-	high := t.TempDir()
-	writeFile(t, filepath.Join(low, "artifact", "ps", "config.json"), "low")
-	writeFile(t, filepath.Join(low, "machine", "dev", "lima.yaml"), "low")
-	writeFile(t, filepath.Join(high, "artifact", "ps", "config.json"), "high")
-	writeFile(t, filepath.Join(high, "artifact", "ps", "overlay", "x"), "high")
-	writeFile(t, filepath.Join(high, "machine", "qa", "lima.yaml"), "high")
+func TestMachineUnits(t *testing.T) {
+	for _, typ := range []string{"lima", "bootc"} {
+		t.Run(typ, func(t *testing.T) {
+			r := newResourceDir(
+				vroot.FromIoFs(fstest.MapFS{
+					"machine/m/v/config.json": file(`{"type":"` + typ + `","units":["b/v","a/v"]}`),
+					"unit/a/v/etc/a":          file("a"),
+					"unit/b/v/etc/b":          file("low"),
+				}, "low"),
+				vroot.FromIoFs(fstest.MapFS{"unit/b/v/etc/b": file("high")}, "high"),
+			)
+			m, err := openMachine(t, r, "m/v")
+			if err != nil {
+				t.Fatal(err)
+			}
 
-	r, err := Open(builtin, []string{low, high})
+			units, err := m.Units()
+			if err != nil {
+				t.Fatal(err)
+			}
+			var got []string
+			for _, u := range units {
+				got = append(got, u.Ref().String())
+			}
+			if want := []string{"b/v", "a/v"}; !slices.Equal(got, want) {
+				t.Fatalf("units = %v, want %v", got, want)
+			}
+			assertFiles(t, units[0].Fs(), map[string]string{"etc/b": "high"})
+		})
+	}
+}
+
+func TestMachineUnitsErrorsNameTheConfig(t *testing.T) {
+	for name, tc := range map[string]struct {
+		unit     string
+		notExist bool
+	}{
+		"missing":   {"none/v", true},
+		"malformed": {"none", false},
+	} {
+		t.Run(name, func(t *testing.T) {
+			// The child inherits config.json, so the error names the parent's
+			// layer.
+			r := newResourceDir(
+				vroot.FromIoFs(fstest.MapFS{
+					"machine/m/base/config.json": file(`{"type":"lima","units":["` + tc.unit + `"]}`),
+				}, "low"),
+				vroot.FromIoFs(fstest.MapFS{"machine/m/v/from": file("m/base")}, "high"),
+			)
+			m, err := openMachine(t, r, "m/v")
+			if err != nil {
+				t.Fatal(err)
+			}
+
+			_, err = m.Units()
+			if err == nil || !strings.Contains(err.Error(), "machine m/v: config.json in layer low") ||
+				!strings.Contains(err.Error(), tc.unit) {
+				t.Errorf("err = %v, want it to name config.json, layer low and %s", err, tc.unit)
+			}
+			if errors.Is(err, fs.ErrNotExist) != tc.notExist {
+				t.Errorf("errors.Is(%v, fs.ErrNotExist) = %v", err, !tc.notExist)
+			}
+		})
+	}
+}
+
+func TestMachineRootfs(t *testing.T) {
+	r := newResourceDir(vroot.FromIoFs(fstest.MapFS{
+		"machine/m/base/config.json":   file(limaConfig),
+		"machine/m/base/rootfs/etc/a":  file("base a"),
+		"machine/m/base/rootfs/etc/b":  file("base b"),
+		"machine/m/child/from":         file("m/base"),
+		"machine/m/child/rootfs/from":  file("a file of the rootfs"),
+		"machine/m/child/rootfs/etc/b": file("child b"),
+		"machine/m/none/config.json":   file(limaConfig),
+		"machine/m/file/config.json":   file(limaConfig),
+		"machine/m/file/rootfs":        file(""),
+	}, "test"))
+
+	m, err := openMachine(t, r, "m/child")
 	if err != nil {
 		t.Fatal(err)
 	}
-	closeOnCleanup(t, r)
+	rootfs, ok, err := m.Rootfs()
+	if err != nil || !ok {
+		t.Fatalf("Rootfs = %v, %v; want a tree", ok, err)
+	}
+	assertFiles(t, rootfs, map[string]string{"etc/a": "base a", "etc/b": "child b", "from": "a file of the rootfs"})
 
-	artifacts, err := r.Artifact()
-	if err != nil {
+	if m, err = openMachine(t, r, "m/none"); err != nil {
 		t.Fatal(err)
 	}
-	closeOnCleanup(t, artifacts)
-	ps, err := artifacts.Open("ps")
-	if err != nil {
+	if _, ok, err := m.Rootfs(); err != nil || ok {
+		t.Errorf("without rootfs: ok = %v, err = %v", ok, err)
+	}
+	if m, err = openMachine(t, r, "m/file"); err != nil {
 		t.Fatal(err)
 	}
-	assertFiles(t, ps.Fs(), map[string]string{"config.json": "high", "overlay/x": "high"})
+	if _, _, err := m.Rootfs(); err == nil || !strings.Contains(err.Error(), "rootfs in layer test") {
+		t.Errorf("rootfs as a file: err = %v, want it to name rootfs and layer test", err)
+	}
+}
 
-	for name, want := range map[string]string{"dev": "low", "ci": "builtin", "qa": "high"} {
-		u, err := openMachine(t, r, name)
+func TestMachineContainerfile(t *testing.T) {
+	r := newResourceDir(vroot.FromIoFs(fstest.MapFS{
+		"machine/m/default/config.json":   file(`{"type":"bootc"}`),
+		"machine/m/default/Containerfile": file("FROM default"),
+		"machine/m/named/config.json":     file(`{"type":"bootc","containerfile":"image/x"}`),
+		"machine/m/named/image/x":         file("FROM named"),
+		"machine/m/missing/config.json":   file(`{"type":"bootc"}`),
+		"machine/m/lima/config.json":      file(limaConfig),
+	}, "test"))
+
+	for variant, want := range map[string]string{"default": MachineContainerfile, "named": "image/x"} {
+		m, err := openMachine(t, r, "m/"+variant)
 		if err != nil {
-			t.Fatalf("%s: %v", name, err)
+			t.Fatal(err)
 		}
-		if got := readString(t, u.Fs(), "lima.yaml"); got != want {
-			t.Errorf("%s comes from %q, want %q", name, got, want)
+		if got, err := m.Containerfile(); err != nil || got != want {
+			t.Errorf("%s: Containerfile = %q, %v; want %q", variant, got, err, want)
+		}
+		f, err := m.ContainerfileRaw()
+		if err != nil {
+			t.Fatalf("%s: %v", variant, err)
+		}
+		if err := f.Close(); err != nil {
+			t.Error(err)
 		}
 	}
-
-	builder, err := r.Builder()
-	if err != nil {
-		t.Fatal(err)
-	}
-	closeOnCleanup(t, builder)
-	u, err := builder.Open()
-	if err != nil {
-		t.Fatal(err)
-	}
-	assertFiles(t, u.Fs(), map[string]string{"Containerfile": "builtin"})
-}
-
-func TestOpenRejectsMissingDir(t *testing.T) {
-	_, err := Open(fstest.MapFS{}, []string{filepath.Join(t.TempDir(), "none")})
-	if !errors.Is(err, fs.ErrNotExist) {
-		t.Fatalf("err = %v, want fs.ErrNotExist", err)
-	}
-}
-
-func TestOpenRejectsFile(t *testing.T) {
-	p := filepath.Join(t.TempDir(), "file")
-	writeFile(t, p, "")
-	if _, err := Open(fstest.MapFS{}, []string{p}); err == nil {
-		t.Fatal("Open succeeded with a plain file as resource dir")
-	}
-}
-
-func TestBuilderContainerfileRaw(t *testing.T) {
-	r := newResourceDir(mapLayer("low", "builder/Containerfile"), mapLayer("high", "builder/other"))
-	d, err := r.Builder()
-	if err != nil {
-		t.Fatal(err)
-	}
-	closeOnCleanup(t, d)
-	u, err := d.Open()
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	// The high layer replaces builder/ wholesale and lacks the Containerfile.
-	_, err = u.ContainerfileRaw()
-	if !errors.Is(err, fs.ErrNotExist) || !strings.Contains(err.Error(), "Containerfile in layer high") {
-		t.Errorf("err = %v, want fs.ErrNotExist naming Containerfile and layer high", err)
-	}
-
-	low, err := newResourceDir(mapLayer("low", "builder/Containerfile")).Builder()
-	if err != nil {
-		t.Fatal(err)
-	}
-	closeOnCleanup(t, low)
-	u, err = low.Open()
-	if err != nil {
-		t.Fatal(err)
-	}
-	f, err := u.ContainerfileRaw()
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer func() { _ = f.Close() }()
-	if b, err := io.ReadAll(f); err != nil || string(b) != "low" {
-		t.Errorf("Containerfile = %q, %v; want low", b, err)
+	for variant, want := range map[string]string{
+		"missing": "Containerfile in layer test",
+		"lima":    "config.json in layer test: type is not bootc",
+	} {
+		m, err := openMachine(t, r, "m/"+variant)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err := m.ContainerfileRaw(); err == nil || !strings.Contains(err.Error(), want) {
+			t.Errorf("%s: err = %v, want it to contain %q", variant, err, want)
+		}
 	}
 }

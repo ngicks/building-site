@@ -5,8 +5,8 @@
 // root, restarts into it, removes the old OS, resets its identity and powers
 // off. Its disk then becomes the base disk.
 //
-// The machine definition named [MachineName] describes the VM, and the builder
-// definition provides the image. The phase sequence and the guest scripts are
+// The machine definition [MachineRef] describes the VM. The builder VM's own
+// machine definition provides the image. The phase sequence and the guest scripts are
 // fixed here and are not configurable through resources, since every phase
 // depends on what the previous one left behind.
 package scaffold
@@ -25,8 +25,18 @@ import (
 	"github.com/ngicks/building-site/builder/internal/resourcedir"
 )
 
-// MachineName is the machine definition the scaffold VM boots from.
-const MachineName = "scaffold"
+// The machine definition the scaffold VM boots from is
+// machine/<MachineName>/<MachineVariant>.
+const (
+	MachineName    = "scaffold"
+	MachineVariant = "default"
+)
+
+// MachineRef returns the ref of the machine definition the scaffold VM boots
+// from.
+func MachineRef() resourcedir.Ref {
+	return resourcedir.Ref{Name: MachineName, Variant: MachineVariant}
+}
 
 const (
 	imageRef        = "localhost/building-site/builder-vm:scaffold"
@@ -35,6 +45,8 @@ const (
 )
 
 var (
+	//go:embed script/copy-rootfs.sh
+	copyRootfsScript string
 	//go:embed script/install.sh
 	installScript string
 	//go:embed script/cleanup-oldroot.sh
@@ -91,17 +103,19 @@ func New(vm Vm, img ImageConverter, cpus int, memory func() (string, error), log
 	}
 }
 
-// InstanceName returns the scaffold VM's Lima instance name for arch.
+// InstanceName returns the scaffold VM's Lima instance name for arch. It
+// leaves out MachineVariant: one scaffold VM per arch exists at a time,
+// whichever variant it boots.
 func InstanceName(arch artifact.Arch) string {
 	return "building-site-" + MachineName + "-" + arch.String()
 }
 
-// Run scaffolds a base disk for arch and writes it as a standalone qcow2 to
-// out. machine is the machine definition and builder the builder definition.
+// run scaffolds a base disk for arch from in and writes it as a standalone
+// qcow2 to out.
 //
 // The scaffold VM is deleted afterwards, also on failure and cancellation. A
 // failure to delete it is only logged.
-func (s *Scaffolder) Run(ctx context.Context, arch artifact.Arch, machine, builder fs.FS, out string) (err error) {
+func (s *Scaffolder) run(ctx context.Context, arch artifact.Arch, in inputs, out string) (err error) {
 	name := InstanceName(arch)
 	// A previous run that was killed leaves its VM behind, and Create would
 	// refuse the taken name.
@@ -121,7 +135,7 @@ func (s *Scaffolder) Run(ctx context.Context, arch artifact.Arch, machine, build
 		return err
 	}
 	s.logf(arch, "creating VM %s", name)
-	err = s.vm.Create(ctx, name, machine, resourcedir.MachineLimaYaml, limactl.Overrides{
+	err = s.vm.Create(ctx, name, in.machine, in.profile, limactl.Overrides{
 		// A native guest per arch, as for artifact builds: the guest that
 		// matches the host runs accelerated and the other one is emulated.
 		Arch:   arch.LimaArch(),
@@ -132,12 +146,20 @@ func (s *Scaffolder) Run(ctx context.Context, arch artifact.Arch, machine, build
 		return fmt.Errorf("creating VM %s: %w", name, err)
 	}
 
+	// Only here: a later start must not lay the files over the root again.
+	if len(in.rootfs) > 0 {
+		s.logf(arch, "copying the units and rootfs into VM %s", name)
+		if err := s.copyRootfs(ctx, name, in.rootfs); err != nil {
+			return fmt.Errorf("copying the units and rootfs into VM %s: %w", name, err)
+		}
+	}
+
 	s.logf(arch, "building the builder VM image")
-	if err := s.copyContext(ctx, name, builder); err != nil {
-		return fmt.Errorf("copying the builder definition into VM %s: %w", name, err)
+	if err := s.copyContext(ctx, name, in.context); err != nil {
+		return fmt.Errorf("copying the build context into VM %s: %w", name, err)
 	}
 	if err := s.vm.Shell(ctx, name, "sudo", "podman", "build",
-		"-t", imageRef, "-f", guestContextDir+"/"+resourcedir.BuilderContainerfile, guestContextDir); err != nil {
+		"-t", imageRef, "-f", guestContextDir+"/"+in.containerfile, guestContextDir); err != nil {
 		return fmt.Errorf("building the builder VM image: %w", err)
 	}
 

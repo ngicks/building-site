@@ -10,7 +10,7 @@ import (
 	seekable "github.com/SaveTheRbtz/zstd-seekable-format-go/pkg"
 	"github.com/klauspost/compress/zstd"
 
-	"github.com/ngicks/building-site/builder/internal/artifact"
+	"github.com/ngicks/building-site/builder/internal/resourcedir/configjson"
 )
 
 // frameSize batches tar's small writes before each becomes one seekable zstd
@@ -21,7 +21,7 @@ const frameSize = 1 << 20
 // pack writes srcDir to outPath in format.
 func pack(format, srcDir, outPath string) error {
 	switch format {
-	case artifact.PackTarZstSeek:
+	case configjson.PackTarZstSeek:
 		return writeTarZstSeekable(srcDir, outPath)
 	default:
 		return fmt.Errorf("pack.format %q is not supported", format)

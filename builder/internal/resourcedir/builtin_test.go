@@ -12,20 +12,23 @@ import (
 //go:embed testdata
 var testdata embed.FS
 
-func TestNoLinkFsAdaptsEmbedFs(t *testing.T) {
-	l := vroot.FromIoFs(noLinkFs{testdata}, "embed")
+func TestBuiltinFsAdaptsEmbedFs(t *testing.T) {
+	l := vroot.FromIoFs(builtinFs{testdata}, "embed")
 
-	info, err := l.Lstat("testdata/machine/m/lima.yaml")
+	info, err := l.Lstat("testdata/machine/m/v/lima.yaml")
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !info.Mode().IsRegular() {
-		t.Errorf("Lstat mode = %v, want a regular file", info.Mode())
+	if info.Mode() != 0o644 {
+		t.Errorf("Lstat mode = %v, want a regular file of mode 0644", info.Mode())
+	}
+	if info, err := l.Stat("testdata/machine"); err != nil || info.Mode() != fs.ModeDir|0o755 {
+		t.Errorf("Stat of a dir = %v, %v; want mode 0755", info, err)
 	}
 	if _, err := l.Lstat("testdata/none"); !errors.Is(err, fs.ErrNotExist) {
 		t.Errorf("Lstat of a missing file: err = %v, want fs.ErrNotExist", err)
 	}
-	if _, err := l.ReadLink("testdata/machine/m/lima.yaml"); err == nil {
+	if _, err := l.ReadLink("testdata/machine/m/v/lima.yaml"); err == nil {
 		t.Error("ReadLink of a regular file succeeded")
 	}
 	if _, err := l.ReadLink("testdata/none"); !errors.Is(err, fs.ErrNotExist) {
@@ -41,7 +44,7 @@ func TestNoLinkFsAdaptsEmbedFs(t *testing.T) {
 		t.Fatal(err)
 	}
 	closeOnCleanup(t, r)
-	u, err := openMachine(t, r, "m")
+	u, err := openMachine(t, r, "m/v")
 	if err != nil {
 		t.Fatal(err)
 	}

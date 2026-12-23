@@ -16,18 +16,16 @@ import (
 	"github.com/ngicks/building-site/builder/internal/resourcedir"
 )
 
-// openUnits resolves the scaffold machine and the builder definition from a
-// built-in layer that holds machine and builder, followed by dirs.
-func openUnits(t *testing.T, machine, builder fstest.MapFS, dirs ...string) (resourcedir.Machine, resourcedir.Builder) {
+const (
+	scaffoldDir = "machine/" + MachineName + "/" + MachineVariant + "/"
+	builderDir  = "machine/builder/default/"
+)
+
+// openMachines resolves the scaffold machine and the builder machine from the
+// built-in layer builtin, followed by dirs.
+func openMachines(t *testing.T, builtin fs.FS, dirs ...string) (machine, builder resourcedir.Machine) {
 	t.Helper()
-	tree := fstest.MapFS{}
-	for p, f := range machine {
-		tree["machine/"+MachineName+"/"+p] = f
-	}
-	for p, f := range builder {
-		tree["builder/"+p] = f
-	}
-	rd, err := resourcedir.Open(tree, dirs)
+	rd, err := resourcedir.Open(builtin, dirs)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -37,30 +35,32 @@ func openUnits(t *testing.T, machine, builder fstest.MapFS, dirs ...string) (res
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _ = machines.Close() })
-	builders, err := rd.Builder()
-	if err != nil {
+	if machine, err = machines.Open(MachineRef()); err != nil {
 		t.Fatal(err)
 	}
-	t.Cleanup(func() { _ = builders.Close() })
-	m, err := machines.Open(MachineName)
-	if err != nil {
+	if builder, err = machines.Open(resourcedir.Ref{Name: "builder", Variant: "default"}); err != nil {
 		t.Fatal(err)
 	}
-	b, err := builders.Open()
-	if err != nil {
-		t.Fatal(err)
-	}
-	return m, b
+	return machine, builder
 }
 
-func ensureOpt(t *testing.T, dir string, builder fstest.MapFS) EnsureOption {
+func ensureOpt(t *testing.T, dir string, tree fs.FS) EnsureOption {
 	t.Helper()
-	m, b := openUnits(t, machineFs(), builder)
+	m, b := openMachines(t, tree)
 	return EnsureOption{Arch: artifact.Amd64, Machine: m, Builder: b, Dir: dir}
 }
 
-func testBuilder(containerfile string) fstest.MapFS {
-	return fstest.MapFS{resourcedir.BuilderContainerfile: &fstest.MapFile{Data: []byte(containerfile)}}
+func hashOf(t *testing.T, opt EnsureOption) string {
+	t.Helper()
+	in, err := resolveInputs(opt.Machine, opt.Builder)
+	if err != nil {
+		t.Fatal(err)
+	}
+	h, err := in.hash()
+	if err != nil {
+		t.Fatal(err)
+	}
+	return h
 }
 
 func ensure(t *testing.T, opt EnsureOption) (Result, *fakeVm) {
@@ -75,7 +75,7 @@ func ensure(t *testing.T, opt EnsureOption) (Result, *fakeVm) {
 
 func TestEnsureWritesBaseAndMeta(t *testing.T) {
 	dir := t.TempDir()
-	opt := ensureOpt(t, dir, testBuilder("FROM a\n"))
+	opt := ensureOpt(t, dir, testResources())
 
 	res, vm := ensure(t, opt)
 	if res.Skipped || res.Path != filepath.Join(dir, BaseFile) {
@@ -95,10 +95,7 @@ func TestEnsureWritesBaseAndMeta(t *testing.T) {
 	if err := json.Unmarshal(b, &m); err != nil {
 		t.Fatal(err)
 	}
-	hash, err := InputHash(opt.Machine.Fs(), opt.Builder.Fs())
-	if err != nil {
-		t.Fatal(err)
-	}
+	hash := hashOf(t, opt)
 	if m.Arch != artifact.Amd64 || m.InputHash != hash || m.CreatedAt.IsZero() {
 		t.Errorf("meta = %+v", m)
 	}
@@ -117,14 +114,14 @@ func TestEnsureWritesBaseAndMeta(t *testing.T) {
 
 func TestEnsureSkipsWhenCurrent(t *testing.T) {
 	dir := t.TempDir()
-	opt := ensureOpt(t, dir, testBuilder("FROM a\n"))
+	opt := ensureOpt(t, dir, testResources())
 	ensure(t, opt)
 
 	res, vm := ensure(t, opt)
 	if !res.Skipped {
 		t.Error("not skipped")
 	}
-	if hash, _ := InputHash(opt.Machine.Fs(), opt.Builder.Fs()); res.InputHash != hash {
+	if hash := hashOf(t, opt); res.InputHash != hash {
 		t.Errorf("result hash = %q, want %q", res.InputHash, hash)
 	}
 	if len(vm.calls) != 0 {
@@ -134,17 +131,10 @@ func TestEnsureSkipsWhenCurrent(t *testing.T) {
 
 func TestEnsureRedoes(t *testing.T) {
 	for name, change := range map[string]func(t *testing.T, dir string, opt *EnsureOption){
-		"builder changed": func(t *testing.T, dir string, opt *EnsureOption) {
-			opt.Machine, opt.Builder = openUnits(t, machineFs(), testBuilder("FROM b\n"))
-		},
-		"builder file added": func(t *testing.T, dir string, opt *EnsureOption) {
-			b := testBuilder("FROM a\n")
-			b["extra"] = &fstest.MapFile{}
-			opt.Machine, opt.Builder = openUnits(t, machineFs(), b)
-		},
-		"machine changed": func(t *testing.T, dir string, opt *EnsureOption) {
-			m := fstest.MapFS{resourcedir.MachineLimaYaml: &fstest.MapFile{Data: []byte("disk: 30GiB\n")}}
-			opt.Machine, opt.Builder = openUnits(t, m, testBuilder("FROM a\n"))
+		"definition changed": func(t *testing.T, dir string, opt *EnsureOption) {
+			tree := testResources()
+			tree[builderDir+resourcedir.MachineContainerfile] = file("FROM y\n")
+			opt.Machine, opt.Builder = openMachines(t, tree)
 		},
 		"recreate": func(t *testing.T, dir string, opt *EnsureOption) {
 			opt.Recreate = true
@@ -167,7 +157,7 @@ func TestEnsureRedoes(t *testing.T) {
 	} {
 		t.Run(name, func(t *testing.T) {
 			dir := t.TempDir()
-			opt := ensureOpt(t, dir, testBuilder("FROM a\n"))
+			opt := ensureOpt(t, dir, testResources())
 			ensure(t, opt)
 			if err := os.WriteFile(filepath.Join(dir, BaseFile), []byte("old"), 0o644); err != nil {
 				t.Fatal(err)
@@ -187,7 +177,7 @@ func TestEnsureRedoes(t *testing.T) {
 
 func TestEnsureFailureLeavesNoCurrentBase(t *testing.T) {
 	dir := t.TempDir()
-	opt := ensureOpt(t, dir, testBuilder("FROM a\n"))
+	opt := ensureOpt(t, dir, testResources())
 	ensure(t, opt)
 	opt.Recreate = true
 
@@ -209,68 +199,78 @@ func TestEnsureFailureLeavesNoCurrentBase(t *testing.T) {
 	}
 }
 
-func TestEnsureRejectsIncompleteDefinitions(t *testing.T) {
-	dir := t.TempDir()
-	layer := t.TempDir()
-	if err := os.MkdirAll(filepath.Join(layer, "builder"), 0o755); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.WriteFile(filepath.Join(layer, "builder", "other"), nil, 0o644); err != nil {
-		t.Fatal(err)
-	}
-	// The builder dir of layer replaces the built-in one wholesale.
-	m, b := openUnits(t, machineFs(), testBuilder("FROM a\n"), layer)
-	opt := EnsureOption{Arch: artifact.Amd64, Machine: m, Builder: b, Dir: dir}
+func TestEnsureRejectsBrokenDefinitionsBeforeVmWork(t *testing.T) {
+	for name, tc := range map[string]struct {
+		change func(tree fstest.MapFS)
+		// want are substrings of the error.
+		want []string
+	}{
+		"no Containerfile": {
+			func(tree fstest.MapFS) { delete(tree, builderDir+resourcedir.MachineContainerfile) },
+			[]string{"machine builder/default: Containerfile in layer built-in"},
+		},
+		"no Lima template": {
+			func(tree fstest.MapFS) { delete(tree, scaffoldDir+resourcedir.MachineLimaYaml) },
+			[]string{"machine scaffold/default: lima.yaml in layer built-in"},
+		},
+		"no Lima template of the builder VM": {
+			func(tree fstest.MapFS) { delete(tree, builderDir+resourcedir.MachineLimaYaml) },
+			[]string{"machine builder/default: lima.yaml in layer built-in"},
+		},
+		"scaffold is bootc": {
+			func(tree fstest.MapFS) { tree[scaffoldDir+resourcedir.ConfigJson] = file(`{"type":"bootc"}`) },
+			[]string{"machine scaffold/default", "layer built-in", "must be lima"},
+		},
+		"builder is lima": {
+			func(tree fstest.MapFS) { tree[builderDir+resourcedir.ConfigJson] = file(`{"type":"lima"}`) },
+			[]string{"machine builder/default: config.json in layer built-in", "not bootc"},
+		},
+		"missing unit of the scaffold": {
+			func(tree fstest.MapFS) {
+				tree[scaffoldDir+resourcedir.ConfigJson] = file(`{"type":"lima","units":["none/v"]}`)
+			},
+			[]string{"machine scaffold/default: config.json in layer built-in", "none/v"},
+		},
+		"missing unit of the builder": {
+			func(tree fstest.MapFS) {
+				tree[builderDir+resourcedir.ConfigJson] = file(`{"type":"bootc","units":["none/v"]}`)
+			},
+			[]string{"machine builder/default: config.json in layer built-in", "none/v"},
+		},
+		"unit in the builder's own tree": {
+			func(tree fstest.MapFS) { tree[builderDir+"unit/x"] = file("") },
+			[]string{"machine builder/default in layer built-in", "must not hold unit"},
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			tree := testResources()
+			tc.change(tree)
+			vm := &fakeVm{}
 
-	vm := &fakeVm{}
-	_, err := newTestScaffolder(vm, &fakeImg{}).Ensure(t.Context(), opt)
-	if err == nil {
-		t.Fatal("Ensure succeeded without a Containerfile")
-	}
-	if !strings.Contains(err.Error(), layer) {
-		t.Errorf("err = %v, want it to name %s", err, layer)
-	}
-	if len(vm.calls) != 0 {
-		t.Errorf("VM work: %v", vm.calls)
+			_, err := newTestScaffolder(vm, &fakeImg{}).Ensure(t.Context(), ensureOpt(t, t.TempDir(), tree))
+			if err == nil {
+				t.Fatal("Ensure succeeded")
+			}
+			for _, w := range tc.want {
+				if !strings.Contains(err.Error(), w) {
+					t.Errorf("err = %v, want it to contain %q", err, w)
+				}
+			}
+			if len(vm.calls) != 0 {
+				t.Errorf("VM work: %v", vm.calls)
+			}
+		})
 	}
 }
 
-// The value changes only with the built-in machine and builder definitions,
-// the scripts or sequenceVersion. A change makes every cached base disk
+// The value changes only with the built-in scaffold/default and
+// builder/default machines, their units, the scripts or sequenceVersion. A change makes every cached base disk
 // stale, so update it deliberately.
-const builtinInputHash = "sha256:5ae6968a2dde56732586554b0ca062bc8817277950c356dd578ef1722cf29bdd"
+const builtinInputHash = "sha256:f04dd2688da15732a3bcb5e2e6b8d4ed27905d06ce8777e63e674fb45cef058f"
 
 func TestInputHashOfBuiltinResources(t *testing.T) {
-	rd, err := resourcedir.Open(buildingsite.Resource(), nil)
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(func() { _ = rd.Close() })
-	machines, err := rd.Machine()
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(func() { _ = machines.Close() })
-	builders, err := rd.Builder()
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(func() { _ = builders.Close() })
-	machine, err := machines.Open(MachineName)
-	if err != nil {
-		t.Fatal(err)
-	}
-	builder, err := builders.Open()
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	got, err := InputHash(machine.Fs(), builder.Fs())
-	if err != nil {
-		t.Fatal(err)
-	}
-	if got != builtinInputHash {
-		t.Errorf("InputHash = %s, want %s", got, builtinInputHash)
+	if got := hashOf(t, ensureOpt(t, "", buildingsite.Resource())); got != builtinInputHash {
+		t.Errorf("hash = %s, want %s", got, builtinInputHash)
 	}
 }
 

@@ -10,8 +10,8 @@ import (
 	"path"
 	"path/filepath"
 
-	"github.com/ngicks/building-site/builder/internal/artifact"
 	"github.com/ngicks/building-site/builder/internal/commwrap/limactl"
+	"github.com/ngicks/building-site/builder/internal/resourcedir/configjson"
 	"github.com/ngicks/building-site/builder/internal/tmpl"
 )
 
@@ -35,8 +35,8 @@ type limaRunner struct {
 	vm       vmDriver
 	cpus     int
 	memory   func() (string, error)
-	def      *artifact.Definition
-	cfg      artifact.LimaRunner
+	def      *Definition
+	cfg      configjson.LimaRunner
 	script   string
 	recreate bool
 	confirm  func(prompt string) (bool, error)
@@ -60,7 +60,7 @@ func (r *limaRunner) run(ctx context.Context, j job) error {
 		With("GuestSourceDir", path.Join(guestWorkDir, j.sourceDir))
 	args := make([]string, 0, len(r.cfg.Args))
 	for _, a := range r.cfg.Args {
-		s, err := tmpl.Render("runner.lima.args", a, data)
+		s, err := tmpl.Render("runner.args", a, data)
 		if err != nil {
 			return err
 		}

@@ -37,7 +37,7 @@ func BuilderUp(ctx context.Context, opt BuilderUpOption) ([]buildervm.Result, er
 		return nil, err
 	}
 	defer func() { _ = res.Close() }()
-	machine, err := res.machines.Open(buildervm.MachineName)
+	machine, err := res.machines.Open(buildervm.MachineRef())
 	if err != nil {
 		return nil, err
 	}

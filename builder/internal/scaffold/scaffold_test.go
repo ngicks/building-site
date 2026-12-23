@@ -6,6 +6,7 @@ import (
 	"errors"
 	"io"
 	"io/fs"
+	"maps"
 	"os"
 	"path/filepath"
 	"slices"
@@ -32,7 +33,7 @@ type fakeVm struct {
 	// stopsAfterPolls is how many Status polls the reset takes to power off.
 	stopsAfterPolls int
 	resetStarted    bool
-	contextFiles    []string
+	sent            []sentTar
 	disk            string
 	createCtx       context.Context
 }
@@ -111,19 +112,64 @@ func (f *fakeVm) Shell(_ context.Context, name string, args ...string) error {
 	return nil
 }
 
-func (f *fakeVm) ShellInput(_ context.Context, name string, in io.Reader, args ...string) error {
-	tr := tar.NewReader(in)
+// sentTar is one tar the guest got on stdin.
+type sentTar struct {
+	label   string
+	entries []sentEntry
+}
+
+type sentEntry struct {
+	header *tar.Header
+	body   string
+}
+
+func (s sentTar) names() []string {
+	var names []string
+	for _, e := range s.entries {
+		names = append(names, e.header.Name)
+	}
+	return names
+}
+
+// files returns the files as the guest has them after the extraction, in
+// which a later entry replaces an earlier one.
+func (s sentTar) files() map[string]string {
+	files := map[string]string{}
+	for _, e := range s.entries {
+		if e.header.Typeflag == tar.TypeReg {
+			files[e.header.Name] = e.body
+		}
+	}
+	return files
+}
+
+func readTar(r io.Reader) ([]sentEntry, error) {
+	var entries []sentEntry
+	tr := tar.NewReader(r)
 	for {
 		h, err := tr.Next()
 		if errors.Is(err, io.EOF) {
-			break
+			return entries, nil
 		}
 		if err != nil {
-			return err
+			return nil, err
 		}
-		f.contextFiles = append(f.contextFiles, h.Name)
+		b, err := io.ReadAll(tr)
+		if err != nil {
+			return nil, err
+		}
+		entries = append(entries, sentEntry{header: h, body: string(b)})
 	}
-	return f.record("shell-input " + args[len(args)-1])
+}
+
+func (f *fakeVm) ShellInput(_ context.Context, name string, in io.Reader, args ...string) error {
+	entries, err := readTar(in)
+	if err != nil {
+		return err
+	}
+	s := sentTar{label: args[len(args)-1], entries: entries}
+	f.sent = append(f.sent, s)
+	return f.record("shell-input " + s.label)
 }
 
 func (f *fakeVm) ForgetHostKeys(_ context.Context, name string) error {
@@ -170,15 +216,27 @@ func newTestScaffolder(vm *fakeVm, img *fakeImg) *Scaffolder {
 	return s
 }
 
-func machineFs() fstest.MapFS {
-	return fstest.MapFS{resourcedir.MachineLimaYaml: &fstest.MapFile{Data: []byte("base: template:x\n")}}
+// testResources is a resource tree with the scaffold machine and the builder
+// machine, neither of which has units or a rootfs.
+func testResources() fstest.MapFS {
+	return fstest.MapFS{
+		scaffoldDir + resourcedir.ConfigJson:          file(`{"type":"lima"}`),
+		scaffoldDir + resourcedir.MachineLimaYaml:     file("base: template:x\n"),
+		builderDir + resourcedir.ConfigJson:           file(`{"type":"bootc"}`),
+		builderDir + resourcedir.MachineLimaYaml:      file("vmType: qemu\n"),
+		builderDir + resourcedir.MachineContainerfile: file("FROM x\n"),
+	}
 }
 
-func builderFs() fstest.MapFS {
-	return fstest.MapFS{
-		resourcedir.BuilderContainerfile: &fstest.MapFile{Data: []byte("FROM x\n")},
-		"files/extra.txt":                &fstest.MapFile{Data: []byte("extra")},
+func file(content string) *fstest.MapFile { return &fstest.MapFile{Data: []byte(content)} }
+
+func testInputs(t *testing.T, tree fstest.MapFS, dirs ...string) inputs {
+	t.Helper()
+	in, err := resolveInputs(openMachines(t, tree, dirs...))
+	if err != nil {
+		t.Fatal(err)
 	}
+	return in
 }
 
 var wantPhases = []string{
@@ -204,7 +262,7 @@ func TestRunPhaseOrder(t *testing.T) {
 	img := &fakeImg{}
 	out := filepath.Join(t.TempDir(), "out.qcow2")
 
-	if err := newTestScaffolder(vm, img).Run(t.Context(), artifact.Amd64, machineFs(), builderFs(), out); err != nil {
+	if err := newTestScaffolder(vm, img).run(t.Context(), artifact.Amd64, testInputs(t, testResources()), out); err != nil {
 		t.Fatal(err)
 	}
 	if !slices.Equal(vm.calls, wantPhases) {
@@ -213,17 +271,81 @@ func TestRunPhaseOrder(t *testing.T) {
 	if want := []string{"/lima/inst/disk -> out.qcow2"}; !slices.Equal(img.calls, want) {
 		t.Errorf("convert calls = %v, want %v", img.calls, want)
 	}
-	slices.Sort(vm.contextFiles)
-	if want := []string{resourcedir.BuilderContainerfile, "files/", "files/extra.txt"}; !slices.Equal(vm.contextFiles, want) {
-		t.Errorf("build context = %v, want %v", vm.contextFiles, want)
+	if got := vm.sent[0].files()[resourcedir.MachineContainerfile]; got != "FROM x\n" {
+		t.Errorf("Containerfile in the build context = %q", got)
+	}
+}
+
+func TestRunCopiesUnitsAndRootfsOnceAfterCreate(t *testing.T) {
+	tree := testResources()
+	tree[scaffoldDir+resourcedir.ConfigJson] = file(`{"type":"lima","units":["b/v","a/v"]}`)
+	tree[scaffoldDir+"rootfs/etc/all"] = file("rootfs")
+	tree["unit/a/v/etc/all"] = file("a")
+	tree["unit/a/v/etc/units"] = file("a")
+	tree["unit/b/v/etc/all"] = file("b")
+	tree["unit/b/v/etc/units"] = file("b")
+	tree["unit/b/v/etc/b"] = file("b")
+	vm := &fakeVm{disk: "/d"}
+
+	if err := newTestScaffolder(vm, &fakeImg{}).run(t.Context(), artifact.Amd64, testInputs(t, tree),
+		filepath.Join(t.TempDir(), "out")); err != nil {
+		t.Fatal(err)
+	}
+	want := slices.Insert(slices.Clone(wantPhases), 1, "shell-input copy-rootfs")
+	if !slices.Equal(vm.calls, want) {
+		t.Errorf("calls =\n%s\nwant\n%s", strings.Join(vm.calls, "\n"), strings.Join(want, "\n"))
+	}
+	wantNames := []string{
+		"etc/", "etc/all", "etc/b", "etc/units", // unit b/v
+		"etc/", "etc/all", "etc/units", // unit a/v
+		"etc/", "etc/all", // rootfs
+	}
+	if got := vm.sent[0].names(); !slices.Equal(got, wantNames) {
+		t.Errorf("tar entries = %v, want %v", got, wantNames)
+	}
+	wantFiles := map[string]string{"etc/all": "rootfs", "etc/units": "a", "etc/b": "b"}
+	if got := vm.sent[0].files(); !maps.Equal(got, wantFiles) {
+		t.Errorf("files = %v, want %v", got, wantFiles)
+	}
+}
+
+// The files of the bootc machine reach the guest only in the build context.
+func TestRunDoesNotCopyBootcMachine(t *testing.T) {
+	tree := testResources()
+	tree[builderDir+resourcedir.ConfigJson] = file(`{"type":"bootc","units":["a/v"]}`)
+	tree[builderDir+"rootfs/etc/x"] = file("")
+	tree["unit/a/v/etc/a"] = file("")
+	vm := &fakeVm{disk: "/d"}
+
+	if err := newTestScaffolder(vm, &fakeImg{}).run(t.Context(), artifact.Amd64, testInputs(t, tree),
+		filepath.Join(t.TempDir(), "out")); err != nil {
+		t.Fatal(err)
+	}
+	if !slices.Equal(vm.calls, wantPhases) {
+		t.Errorf("calls = %v, want %v", vm.calls, wantPhases)
+	}
+}
+
+func TestRunStopsWhenCopyFails(t *testing.T) {
+	tree := testResources()
+	tree[scaffoldDir+"rootfs/etc/x"] = file("")
+	copyErr := errors.New("tar failed")
+	vm := &fakeVm{fail: map[string]error{"shell-input copy-rootfs": copyErr}}
+
+	err := newTestScaffolder(vm, &fakeImg{}).run(t.Context(), artifact.Amd64, testInputs(t, tree),
+		filepath.Join(t.TempDir(), "out"))
+	if !errors.Is(err, copyErr) {
+		t.Fatalf("err = %v, want %v", err, copyErr)
+	}
+	if want := []string{"create " + testInstance + " x86_64", "shell-input copy-rootfs", "stop", "delete"}; !slices.Equal(vm.calls, want) {
+		t.Errorf("calls = %v, want %v", vm.calls, want)
 	}
 }
 
 func TestRunDeletesLeftoverVmFirst(t *testing.T) {
 	vm := &fakeVm{status: limactl.StatusRunning, disk: "/d"}
 
-	if err := newTestScaffolder(vm, &fakeImg{}).Run(t.Context(), artifact.Amd64, machineFs(), builderFs(),
-		filepath.Join(t.TempDir(), "out")); err != nil {
+	if err := newTestScaffolder(vm, &fakeImg{}).run(t.Context(), artifact.Amd64, testInputs(t, testResources()), filepath.Join(t.TempDir(), "out")); err != nil {
 		t.Fatal(err)
 	}
 	if want := []string{"stop", "delete", "create " + testInstance + " x86_64"}; !slices.Equal(vm.calls[:3], want) {
@@ -234,8 +356,7 @@ func TestRunDeletesLeftoverVmFirst(t *testing.T) {
 func TestRunAcceptsFailedStartOfRunningVm(t *testing.T) {
 	vm := &fakeVm{disk: "/d", startErrButRunning: true}
 
-	if err := newTestScaffolder(vm, &fakeImg{}).Run(t.Context(), artifact.Amd64, machineFs(), builderFs(),
-		filepath.Join(t.TempDir(), "out")); err != nil {
+	if err := newTestScaffolder(vm, &fakeImg{}).run(t.Context(), artifact.Amd64, testInputs(t, testResources()), filepath.Join(t.TempDir(), "out")); err != nil {
 		t.Fatal(err)
 	}
 	// Each failed start is followed by an ssh probe.
@@ -255,8 +376,7 @@ func TestRunFailsOnFailedStartOfStoppedVm(t *testing.T) {
 	startErr := errors.New("start failed")
 	vm := &fakeVm{disk: "/d", fail: map[string]error{"start": startErr}}
 
-	err := newTestScaffolder(vm, &fakeImg{}).Run(t.Context(), artifact.Amd64, machineFs(), builderFs(),
-		filepath.Join(t.TempDir(), "out"))
+	err := newTestScaffolder(vm, &fakeImg{}).run(t.Context(), artifact.Amd64, testInputs(t, testResources()), filepath.Join(t.TempDir(), "out"))
 	if !errors.Is(err, startErr) {
 		t.Fatalf("err = %v, want %v", err, startErr)
 	}
@@ -273,8 +393,7 @@ func TestRunCleansUpOnFailure(t *testing.T) {
 	vm := &fakeVm{disk: "/d", fail: map[string]error{"shell install": installErr}}
 	img := &fakeImg{}
 
-	err := newTestScaffolder(vm, img).Run(t.Context(), artifact.Amd64, machineFs(), builderFs(),
-		filepath.Join(t.TempDir(), "out"))
+	err := newTestScaffolder(vm, img).run(t.Context(), artifact.Amd64, testInputs(t, testResources()), filepath.Join(t.TempDir(), "out"))
 	if !errors.Is(err, installErr) {
 		t.Fatalf("err = %v, want %v", err, installErr)
 	}
@@ -294,8 +413,7 @@ func TestRunCleanupFailureDoesNotMaskError(t *testing.T) {
 		"delete":        errors.New("delete failed"),
 	}}
 
-	err := newTestScaffolder(vm, &fakeImg{}).Run(t.Context(), artifact.Amd64, machineFs(), builderFs(),
-		filepath.Join(t.TempDir(), "out"))
+	err := newTestScaffolder(vm, &fakeImg{}).run(t.Context(), artifact.Amd64, testInputs(t, testResources()), filepath.Join(t.TempDir(), "out"))
 	if !errors.Is(err, installErr) {
 		t.Fatalf("err = %v, want %v", err, installErr)
 	}
@@ -309,7 +427,7 @@ func TestRunCleansUpOnCancel(t *testing.T) {
 	wrapped := &cancelOnVm{fakeVm: vm, at: "shell podman-build", cancel: cancel}
 	s.vm = wrapped
 
-	err := s.Run(ctx, artifact.Amd64, machineFs(), builderFs(), filepath.Join(t.TempDir(), "out"))
+	err := s.run(ctx, artifact.Amd64, testInputs(t, testResources()), filepath.Join(t.TempDir(), "out"))
 	if !errors.Is(err, context.Canceled) {
 		t.Fatalf("err = %v, want context.Canceled", err)
 	}
@@ -354,7 +472,7 @@ func TestRunAcceptsResetSessionDropWhenVmPowersOff(t *testing.T) {
 	s := newTestScaffolder(vm, &fakeImg{})
 	s.vm = &resetDropsSession{fakeVm: vm}
 
-	if err := s.Run(t.Context(), artifact.Amd64, machineFs(), builderFs(), filepath.Join(t.TempDir(), "out")); err != nil {
+	if err := s.run(t.Context(), artifact.Amd64, testInputs(t, testResources()), filepath.Join(t.TempDir(), "out")); err != nil {
 		t.Fatal(err)
 	}
 }
@@ -375,10 +493,9 @@ func TestRunFailsWhenVmNeverPowersOff(t *testing.T) {
 	s := newTestScaffolder(vm, img)
 	s.powerOffTimeout = 20 * time.Millisecond
 
-	err := s.Run(t.Context(), artifact.Amd64, machineFs(), builderFs(),
-		filepath.Join(t.TempDir(), "out"))
+	err := s.run(t.Context(), artifact.Amd64, testInputs(t, testResources()), filepath.Join(t.TempDir(), "out"))
 	if err == nil {
-		t.Fatal("Run succeeded although the VM kept running")
+		t.Fatal("run succeeded although the VM kept running")
 	}
 	if len(img.calls) != 0 {
 		t.Errorf("converted a running VM's disk: %v", img.calls)

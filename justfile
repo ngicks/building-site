@@ -3,6 +3,8 @@
 
 modules := "builder handler"
 bin := justfile_directory() / ".local/bin"
+# kama has no release tag, so the generator is pinned by commit.
+kama := "github.com/ngicks/kama/kamalib/cmd/kama-simple@v0.0.0-20261216231012-0b8bdfbb5f3c"
 
 default: check
 
@@ -14,6 +16,10 @@ build:
     mkdir -p "{{ bin }}"
     cd builder && go build ./... && CGO_ENABLED=0 go build -o "{{ bin }}/building-site" ./cmd/building-site
     cd handler && go build ./... && CGO_ENABLED=0 go build -o "{{ bin }}/building-site-handler" ./cmd/building-site-handler
+
+# Regenerate the config.json tagged unions of the builder module.
+generate:
+    cd builder && go run "{{ kama }}"
 
 test:
     for m in {{ modules }}; do (cd "$m" && go test -count=1 ./...) || exit 1; done

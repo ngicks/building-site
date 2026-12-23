@@ -9,7 +9,7 @@ import (
 func artifactCmd(parent *cobra.Command, flagResourceDirs *[]string) {
 	cmd := &cobra.Command{
 		Use:   "artifact",
-		Short: "Build artifacts declared under resource/artifact",
+		Short: "Build artifacts declared under resource/artifact/<name>/<variant>",
 	}
 
 	artifactBuildCmd(cmd, flagResourceDirs)
@@ -19,7 +19,7 @@ func artifactCmd(parent *cobra.Command, flagResourceDirs *[]string) {
 }
 
 // completeArtifactNames completes the first positional argument with the
-// resolved artifact names.
+// artifacts' <name>/<variant>.
 func completeArtifactNames(
 	flagResourceDirs *[]string,
 ) func(*cobra.Command, []string, string) ([]string, cobra.ShellCompDirective) {
@@ -27,9 +27,13 @@ func completeArtifactNames(
 		if len(args) > 0 {
 			return nil, cobra.ShellCompDirectiveNoFileComp
 		}
-		names, err := service.ListArtifacts(*flagResourceDirs)
+		refs, err := service.ListArtifacts(*flagResourceDirs)
 		if err != nil {
 			return nil, cobra.ShellCompDirectiveError
+		}
+		names := make([]string, len(refs))
+		for i, r := range refs {
+			names[i] = r.String()
 		}
 		return names, cobra.ShellCompDirectiveNoFileComp
 	}

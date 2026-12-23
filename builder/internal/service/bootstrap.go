@@ -2,6 +2,7 @@ package service
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"io"
 	"path/filepath"
@@ -10,6 +11,7 @@ import (
 
 	buildingsite "github.com/ngicks/building-site/builder"
 	"github.com/ngicks/building-site/builder/internal/artifact"
+	"github.com/ngicks/building-site/builder/internal/buildervm"
 	"github.com/ngicks/building-site/builder/internal/cfg"
 	"github.com/ngicks/building-site/builder/internal/commwrap/limactl"
 	"github.com/ngicks/building-site/builder/internal/commwrap/qemuimg"
@@ -68,54 +70,42 @@ func Bootstrap(ctx context.Context, opt BootstrapOption) ([]scaffold.Result, err
 	return results, nil
 }
 
-// resources keeps the category dirs the builder VM commands read open.
+// resources keeps the machine definitions the builder VM commands read open.
 type resources struct {
 	rd       *resourcedir.ResourceDir
 	machines resourcedir.MachineDir
-	builders resourcedir.BuilderDir
 }
 
-func openResources(dirs []string) (_ *resources, err error) {
+func openResources(dirs []string) (*resources, error) {
 	rd, err := resourcedir.Open(buildingsite.Resource(), dirs)
 	if err != nil {
 		return nil, err
 	}
-	r := &resources{rd: rd}
-	defer func() {
-		if err != nil {
-			_ = r.Close()
-		}
-	}()
-	if r.machines, err = rd.Machine(); err != nil {
-		return nil, err
+	machines, err := rd.Machine()
+	if err != nil {
+		return nil, errors.Join(err, rd.Close())
 	}
-	if r.builders, err = rd.Builder(); err != nil {
-		return nil, err
-	}
-	return r, nil
+	return &resources{rd: rd, machines: machines}, nil
 }
 
 func (r *resources) Close() error {
-	// The zero dirs of a failed open close as no-ops.
-	_ = r.builders.Close()
-	_ = r.machines.Close()
-	return r.rd.Close()
+	return errors.Join(r.machines.Close(), r.rd.Close())
 }
 
 // baseDisks makes the base disks current with the definitions it resolved.
 type baseDisks struct {
 	scaffolder *scaffold.Scaffolder
 	machine    resourcedir.Machine
-	builder    resourcedir.Builder
+	builder    resourcedir.Machine
 	cache      string
 }
 
 func newBaseDisks(res *resources, vm *limactl.Cli, cache string, log io.Writer) (*baseDisks, error) {
-	machine, err := res.machines.Open(scaffold.MachineName)
+	machine, err := res.machines.Open(scaffold.MachineRef())
 	if err != nil {
 		return nil, err
 	}
-	builder, err := res.builders.Open()
+	builder, err := res.machines.Open(buildervm.MachineRef())
 	if err != nil {
 		return nil, err
 	}

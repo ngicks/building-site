@@ -7,12 +7,15 @@ import (
 
 func TestResource(t *testing.T) {
 	want := []string{
-		"artifact/podman-static/config.json",
-		"artifact/podman-static/lima.yaml",
-		"artifact/podman-static/build.sh",
-		"builder/Containerfile",
-		"machine/scaffold/lima.yaml",
-		"machine/builder/lima.yaml",
+		"artifact/podman-static/v6.1.2/config.json",
+		"artifact/podman-static/v6.1.2/lima.yaml",
+		"artifact/podman-static/v6.1.2/build.sh",
+		"machine/scaffold/default/config.json",
+		"machine/scaffold/default/lima.yaml",
+		"machine/builder/default/config.json",
+		"machine/builder/default/lima.yaml",
+		"machine/builder/default/Containerfile",
+		"machine/builder/default/rootfs/usr/lib/bootc/kargs.d/10-builder-vm-console.toml",
 		"automation/.gitkeep",
 	}
 	for _, name := range want {

@@ -6,8 +6,10 @@
 // per arch holds the rootful podman storage. It outlives the instance, so a
 // new base disk replaces only the instance.
 //
-// The machine definition named [MachineName] describes the VM. The sequence
-// is fixed here and is not configurable through resources.
+// The machine definition [MachineRef] describes the VM. It is a bootc machine,
+// whose image already holds its units and rootfs, so Up copies no files into
+// the guest. The sequence is fixed here and is not configurable through
+// resources.
 package buildervm
 
 import (
@@ -25,8 +27,18 @@ import (
 	"github.com/ngicks/building-site/builder/internal/resourcedir"
 )
 
-// MachineName is the machine definition the builder VM boots from.
-const MachineName = "builder"
+// The machine definition the builder VM boots from is
+// machine/<MachineName>/<MachineVariant>.
+const (
+	MachineName    = "builder"
+	MachineVariant = "default"
+)
+
+// MachineRef returns the ref of the machine definition the builder VM boots
+// from.
+func MachineRef() resourcedir.Ref {
+	return resourcedir.Ref{Name: MachineName, Variant: MachineVariant}
+}
 
 const (
 	// dataMountPoint is rootful podman's default storage dir, so podman needs
@@ -83,7 +95,9 @@ func New(vm Vm, cpus int, memory func() (string, error), log io.Writer) *Machine
 	return &Machine{vm: vm, cpus: cpus, memory: memory, log: log}
 }
 
-// instanceName returns the builder VM's Lima instance name for arch.
+// instanceName returns the builder VM's Lima instance name for arch. It leaves
+// out MachineVariant: one builder VM per arch exists, whichever variant it
+// boots, and its data disk keeps the name across variants.
 func instanceName(arch artifact.Arch) string {
 	return "building-site-" + MachineName + "-" + arch.String()
 }
@@ -201,12 +215,16 @@ func (m *Machine) create(ctx context.Context, opt UpOption) error {
 	if err := m.ensureDataDisk(ctx, opt.Arch); err != nil {
 		return err
 	}
+	profile, err := opt.Machine.LimaProfile()
+	if err != nil {
+		return err
+	}
 	memory, err := m.memory()
 	if err != nil {
 		return err
 	}
 	m.logf(opt.Arch, "creating VM %s from %s", name, opt.Base)
-	err = m.vm.Create(ctx, name, opt.Machine.Fs(), resourcedir.MachineLimaYaml, limactl.Overrides{
+	err = m.vm.Create(ctx, name, opt.Machine.Fs(), profile, limactl.Overrides{
 		// A native guest per arch: the guest that matches the host runs
 		// accelerated and the other one is emulated.
 		Arch:   opt.Arch.LimaArch(),
@@ -221,7 +239,7 @@ func (m *Machine) create(ctx context.Context, opt UpOption) error {
 		}},
 	})
 	if err := m.started(ctx, opt.Arch, name, err); err != nil {
-		return fmt.Errorf("creating VM %s from machine %s in layer %s: %w", name, MachineName, opt.Machine.Layer(), err)
+		return fmt.Errorf("creating VM %s from machine %s in layer %s: %w", name, opt.Machine.Ref(), opt.Machine.Layer(), err)
 	}
 	return writeRecord(opt.Dir, record{Arch: opt.Arch, BaseInputHash: opt.BaseHash, CreatedAt: time.Now().UTC()})
 }

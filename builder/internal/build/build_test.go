@@ -41,12 +41,12 @@ func TestBuild_freshBothArchs(t *testing.T) {
 	}
 
 	wantCalls := []string{
-		"create building-site-podman-static-amd64",
-		"shell building-site-podman-static-amd64",
-		"stop building-site-podman-static-amd64",
-		"create building-site-podman-static-arm64",
-		"shell building-site-podman-static-arm64",
-		"stop building-site-podman-static-arm64",
+		"create building-site-podman-static-v1-amd64",
+		"shell building-site-podman-static-v1-amd64",
+		"stop building-site-podman-static-v1-amd64",
+		"create building-site-podman-static-v1-arm64",
+		"shell building-site-podman-static-v1-arm64",
+		"stop building-site-podman-static-v1-arm64",
 	}
 	if !slices.Equal(vm.calls, wantCalls) {
 		t.Errorf("calls = %v, want %v", vm.calls, wantCalls)
@@ -56,7 +56,7 @@ func TestBuild_freshBothArchs(t *testing.T) {
 	}
 
 	for arch, limaArch := range map[artifact.Arch]string{artifact.Amd64: "x86_64", artifact.Arm64: "aarch64"} {
-		name := InstanceName("podman-static", arch)
+		name := InstanceName(testRef.String(), arch)
 		ov := vm.created[name]
 		wantMounts := []limactl.Mount{{
 			Location:   filepath.Join(base, "work", string(arch)),
@@ -129,8 +129,8 @@ func TestBuild_versionOverrideAndSingleArch(t *testing.T) {
 	}
 }
 
-func TestBuild_nestedNameInstance(t *testing.T) {
-	if got := InstanceName("tools/podman", artifact.Arm64); got != "building-site-tools-podman-arm64" {
+func TestBuild_variantInstance(t *testing.T) {
+	if got := InstanceName("podman-static/v6.1.2", artifact.Arm64); got != "building-site-podman-static-v6.1.2-arm64" {
 		t.Errorf("InstanceName() = %q", got)
 	}
 }
@@ -138,7 +138,7 @@ func TestBuild_nestedNameInstance(t *testing.T) {
 func TestBuild_reusesStoppedInstanceWithoutPrompt(t *testing.T) {
 	base := t.TempDir()
 	vm := newFakeVm()
-	vm.instances[InstanceName("podman-static", artifact.Amd64)] = &fakeInstance{
+	vm.instances[InstanceName(testRef.String(), artifact.Amd64)] = &fakeInstance{
 		status: "Stopped",
 		mount:  filepath.Join(base, "work", "amd64"),
 	}
@@ -157,9 +157,9 @@ func TestBuild_reusesStoppedInstanceWithoutPrompt(t *testing.T) {
 		t.Fatal(err)
 	}
 	want := []string{
-		"start building-site-podman-static-amd64",
-		"shell building-site-podman-static-amd64",
-		"stop building-site-podman-static-amd64",
+		"start building-site-podman-static-v1-amd64",
+		"shell building-site-podman-static-v1-amd64",
+		"stop building-site-podman-static-v1-amd64",
 	}
 	if !slices.Equal(vm.calls, want) {
 		t.Errorf("calls = %v, want %v", vm.calls, want)
@@ -168,7 +168,7 @@ func TestBuild_reusesStoppedInstanceWithoutPrompt(t *testing.T) {
 
 func TestBuild_recreatesOnMountMismatch(t *testing.T) {
 	vm := newFakeVm()
-	vm.instances[InstanceName("podman-static", artifact.Amd64)] = &fakeInstance{status: "Running", mount: "/somewhere/else"}
+	vm.instances[InstanceName(testRef.String(), artifact.Amd64)] = &fakeInstance{status: "Running", mount: "/somewhere/else"}
 	var checkouts []checkoutCall
 	var prompts []string
 
@@ -188,10 +188,10 @@ func TestBuild_recreatesOnMountMismatch(t *testing.T) {
 		t.Errorf("prompts = %v, want one recreate prompt", prompts)
 	}
 	want := []string{
-		"delete building-site-podman-static-amd64",
-		"create building-site-podman-static-amd64",
-		"shell building-site-podman-static-amd64",
-		"stop building-site-podman-static-amd64",
+		"delete building-site-podman-static-v1-amd64",
+		"create building-site-podman-static-v1-amd64",
+		"shell building-site-podman-static-v1-amd64",
+		"stop building-site-podman-static-v1-amd64",
 	}
 	if !slices.Equal(vm.calls, want) {
 		t.Errorf("calls = %v, want %v", vm.calls, want)
@@ -201,7 +201,7 @@ func TestBuild_recreatesOnMountMismatch(t *testing.T) {
 func TestBuild_recreateFlag(t *testing.T) {
 	base := t.TempDir()
 	vm := newFakeVm()
-	vm.instances[InstanceName("podman-static", artifact.Amd64)] = &fakeInstance{
+	vm.instances[InstanceName(testRef.String(), artifact.Amd64)] = &fakeInstance{
 		status: "Running",
 		mount:  filepath.Join(base, "work", "amd64"),
 	}
@@ -216,8 +216,8 @@ func TestBuild_recreateFlag(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if vm.calls[0] != "delete building-site-podman-static-amd64" ||
-		vm.calls[1] != "create building-site-podman-static-amd64" {
+	if vm.calls[0] != "delete building-site-podman-static-v1-amd64" ||
+		vm.calls[1] != "create building-site-podman-static-v1-amd64" {
 		t.Errorf("calls = %v, want delete then create", vm.calls)
 	}
 }

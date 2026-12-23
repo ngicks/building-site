@@ -15,6 +15,8 @@ import (
 	"os/exec"
 	"path/filepath"
 
+	"github.com/ngicks/go-fsys-helper/fsutil"
+	"github.com/ngicks/go-fsys-helper/vroot/osfs"
 	"go.yaml.in/yaml/v4"
 )
 
@@ -116,7 +118,7 @@ func (l *Cli) Create(
 		return fmt.Errorf("lima profile: %w", err)
 	}
 	profileDir := filepath.Join(tmp, "profile")
-	if err := os.CopyFS(profileDir, profile); err != nil {
+	if err := materialize(profileDir, profile); err != nil {
 		return fmt.Errorf("materializing lima profile: %w", err)
 	}
 	body, err := wrapperYaml(filepath.Join(profileDir, filepath.FromSlash(profileName)), ov)
@@ -128,6 +130,34 @@ func (l *Cli) Create(
 		return err
 	}
 	return l.run(ctx, "start", "--tty=false", startTimeout, "--name="+name, wrapper)
+}
+
+// materialize copies src into the new directory dir.
+//
+// Every copied dir and file gets owner write permission. A source such as
+// embed.FS reports its dirs as 0555, and copying that mode verbatim would
+// keep the copy from creating the dir's children and the caller from
+// removing the copy as a non-root user. os.CopyFS has no hook to change the
+// mode, so the copy goes through fsutil.
+func materialize(dir string, src fs.FS) error {
+	if err := os.Mkdir(dir, 0o755); err != nil {
+		return err
+	}
+	dst, err := osfs.NewRoot(dir)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = dst.Close() }()
+	opt := fsutil.CopyFsOption[*osfs.Root, *osfs.File]{
+		MaskChmodMode: func(mode fs.FileMode) fs.FileMode {
+			perm := fsutil.MaskChmodMode(mode) | 0o600
+			if mode.IsDir() {
+				perm |= 0o100
+			}
+			return perm
+		},
+	}
+	return opt.CopyAll(dst, src, ".")
 }
 
 func (l *Cli) Start(ctx context.Context, name string) error {

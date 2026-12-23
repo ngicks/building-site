@@ -19,13 +19,15 @@ func artifactBuildCmd(parent *cobra.Command, flagResourceDirs *[]string) {
 	)
 
 	cmd := &cobra.Command{
-		Use:   "build <name>",
+		Use:   "build <name>/<variant>",
 		Short: "Build an artifact as its config.json declares",
 		Long: `Build an artifact as its config.json declares.
 
-<name> is the artifact's path relative to resource/artifact. The packed
-outputs are written to
-${XDG_CACHE_HOME:-$HOME/.cache}/ngicks/building-site/<name>/out/
+<name>/<variant> addresses the artifact dir resource/artifact/<name>/<variant>.
+A file named "from" in that dir makes it inherit the files of another variant.
+Only artifacts of type oci-artifact can be built. The packed outputs are
+written to
+${XDG_CACHE_HOME:-$HOME/.cache}/ngicks/building-site/<name>/<variant>/out/
 and their paths are printed.`,
 		Args:              cobra.ExactArgs(1),
 		ValidArgsFunction: completeArtifactNames(flagResourceDirs),

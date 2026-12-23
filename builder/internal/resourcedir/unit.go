@@ -1,88 +1,34 @@
 package resourcedir
 
-import (
-	"errors"
-	"fmt"
-	"io"
-	"io/fs"
-	"slices"
-	"strings"
+import "io/fs"
 
-	"github.com/ngicks/go-fsys-helper/vroot"
-)
-
-// RawFile is a notable file of a unit, opened unparsed. The caller closes it.
-type RawFile interface {
-	io.ReadCloser
-	io.ReaderAt
+// UnitDir is the unit/ dir over the layers that have it.
+type UnitDir struct {
+	d variantDir
 }
 
-// unit is one resolved unit, such as a machine, taken wholesale from a single
-// layer. The typed units wrap it.
-type unit struct {
-	fsys vroot.Fs[vroot.File]
-	// layer names the providing layer for error messages.
-	layer string
-}
-
-func (u unit) ioFs() fs.FS { return vroot.ToIoFs(u.fsys) }
-
-// open opens name as a regular file. It opens through the vroot.Fs instead of
-// the fs.FS view, since only vroot.File carries ReadAt.
-func (u unit) open(name string) (RawFile, error) {
-	f, err := u.fsys.Open(name)
-	if err != nil {
-		return nil, err
-	}
-	info, err := f.Stat()
-	if err != nil {
-		return nil, errors.Join(err, f.Close())
-	}
-	if !info.Mode().IsRegular() {
-		return nil, errors.Join(fmt.Errorf("%s is not a regular file", name), f.Close())
-	}
-	return f, nil
-}
-
-func (u unit) read(name string) ([]byte, error) {
-	f, err := u.open(name)
-	if err != nil {
-		return nil, err
-	}
-	b, err := io.ReadAll(f)
-	return b, errors.Join(err, f.Close())
-}
-
-// top returns the highest-precedence layer that has p as a non-empty
-// directory. p "." stands for the layer itself.
+// Open resolves the unit ref, following its [FromFile] chain. The error wraps
+// fs.ErrNotExist when no layer has ref as a non-empty dir.
 //
-// An empty directory shadows nothing, so a layer can hold a placeholder dir
-// without hiding lower layers. A non-directory at p is an error: skipping it
-// would silently resurrect a lower layer's tree that the user evidently meant
-// to replace.
-func top(layers []vroot.Fs[vroot.File], p string) (vroot.Fs[vroot.File], error) {
-	for _, l := range slices.Backward(layers) {
-		info, err := l.Stat(p)
-		if err != nil {
-			if errors.Is(err, fs.ErrNotExist) {
-				continue
-			}
-			return nil, fmt.Errorf("resolving %s in layer %s: %w", p, l.Name(), err)
-		}
-		if !info.IsDir() {
-			return nil, fmt.Errorf("resolving %s: layer %s has it as a non-directory", p, l.Name())
-		}
-		entries, err := vroot.ReadDir(l, p)
-		if err != nil {
-			return nil, fmt.Errorf("resolving %s in layer %s: %w", p, l.Name(), err)
-		}
-		if len(entries) > 0 {
-			return l, nil
-		}
+// The returned Unit is valid until d is closed.
+func (d UnitDir) Open(ref Ref) (Unit, error) {
+	def, err := d.d.open(ref)
+	if err != nil {
+		return Unit{}, err
 	}
-	return nil, fmt.Errorf("resolving %s: %w", p, fs.ErrNotExist)
+	return Unit{def}, nil
 }
 
-func validUnitName(name string) bool {
-	return fs.ValidPath(name) && name != "." && !strings.Contains(name, "/")
+func (d UnitDir) Close() error { return d.d.close() }
+
+// Unit is the resolved unit unit/<name>/<variant>: a reusable file tree laid
+// over the root of the machines that list it. It has no [ConfigJson].
+type Unit struct {
+	def definition
 }
+
+func (u Unit) Ref() Ref { return u.def.ref }
+
+// Fs returns the resolved unit tree. Its root stands for / of a machine, so
+// the [FromFile] of the unit and of its parents is left out.
+func (u Unit) Fs() fs.FS { return u.def.ioFs() }

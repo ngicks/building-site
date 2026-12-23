@@ -18,8 +18,8 @@ func builderUpCmd(parent *cobra.Command, flagResourceDirs *[]string) {
 		Long: `Create or start the builder VMs.
 
 One Lima instance runs per target arch, each with a native guest of that arch,
-booted from the machine definition "builder". The base disk of each arch is
-made current first, as the bootstrap command does.
+booted from the image of the bootc machine "builder/default". The base disk of
+each arch is made current first, as the bootstrap command does.
 
 An instance is kept across calls. An instance created from an older base disk
 is deleted and created again. A Lima disk per arch holds podman's storage at

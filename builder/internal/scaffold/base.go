@@ -2,8 +2,6 @@ package scaffold
 
 import (
 	"context"
-	"crypto/sha256"
-	"encoding/hex"
 	"encoding/json/v2"
 	"errors"
 	"fmt"
@@ -31,9 +29,11 @@ const (
 )
 
 type EnsureOption struct {
-	Arch    artifact.Arch
+	Arch artifact.Arch
+	// Machine is the lima machine the scaffold VM boots from.
 	Machine resourcedir.Machine
-	Builder resourcedir.Builder
+	// Builder is the bootc machine whose image becomes the base disk.
+	Builder resourcedir.Machine
 	// Dir is the base dir of Arch. It receives BaseFile and MetaFile.
 	Dir string
 	// Recreate scaffolds even when the base disk is current.
@@ -52,8 +52,8 @@ type Result struct {
 // Meta is the content of MetaFile.
 type Meta struct {
 	Arch artifact.Arch `json:"arch"`
-	// InputHash covers the machine and builder definitions and the scaffold's
-	// own scripts.
+	// InputHash covers the resolved definitions of both machines, their units
+	// and the scaffold's own scripts.
 	InputHash string    `json:"inputHash"`
 	CreatedAt time.Time `json:"createdAt"`
 
@@ -71,10 +71,11 @@ func (m Meta) Validate() error {
 // MetaFile records the current inputs for an existing base disk, unless
 // opt.Recreate is set.
 func (s *Scaffolder) Ensure(ctx context.Context, opt EnsureOption) (Result, error) {
-	if err := checkSources(opt.Machine, opt.Builder); err != nil {
+	in, err := resolveInputs(opt.Machine, opt.Builder)
+	if err != nil {
 		return Result{}, err
 	}
-	hash, err := InputHash(opt.Machine.Fs(), opt.Builder.Fs())
+	hash, err := in.hash()
 	if err != nil {
 		return Result{}, err
 	}
@@ -104,7 +105,7 @@ func (s *Scaffolder) Ensure(ctx context.Context, opt EnsureOption) (Result, erro
 	if err := removeIfExists(tmp); err != nil {
 		return Result{}, err
 	}
-	if err := s.Run(ctx, opt.Arch, opt.Machine.Fs(), opt.Builder.Fs(), tmp); err != nil {
+	if err := s.run(ctx, opt.Arch, in, tmp); err != nil {
 		return Result{}, errors.Join(err, removeIfExists(tmp))
 	}
 	if err := os.Rename(tmp, base); err != nil {
@@ -137,76 +138,9 @@ func (s *Scaffolder) staleReason(dir string, arch artifact.Arch, hash string) st
 	case m.Arch != arch:
 		return fmt.Sprintf("%s is for arch %s", MetaFile, m.Arch)
 	case m.InputHash != hash:
-		return "the machine or builder definition changed"
+		return "a machine or unit definition changed"
 	}
 	return ""
-}
-
-// checkSources fails before any slow VM work when a definition lacks its
-// notable file.
-func checkSources(machine resourcedir.Machine, builder resourcedir.Builder) error {
-	for _, open := range []func() (resourcedir.RawFile, error){machine.LimaYamlRaw, builder.ContainerfileRaw} {
-		f, err := open()
-		if err != nil {
-			return err
-		}
-		if err := f.Close(); err != nil {
-			return err
-		}
-	}
-	return nil
-}
-
-// InputHash returns the hash of everything a base disk is made from: the
-// machine and builder definitions, the embedded scripts and sequenceVersion.
-func InputHash(machine, builder fs.FS) (string, error) {
-	h := sha256.New()
-	put := func(parts ...string) {
-		for _, p := range parts {
-			// A length prefix keeps distinct inputs from concatenating alike.
-			_, _ = fmt.Fprintf(h, "%d:%s", len(p), p)
-		}
-	}
-	put("sequence", sequenceVersion)
-	put("script/install.sh", installScript)
-	put("script/cleanup-oldroot.sh", cleanupScript)
-	put("script/reset.sh", resetScript)
-	for _, t := range []struct {
-		prefix string
-		fsys   fs.FS
-	}{{"machine", machine}, {"builder", builder}} {
-		// fs.WalkDir visits entries in lexical order, so the hash does not
-		// depend on directory listing order.
-		err := fs.WalkDir(t.fsys, ".", func(p string, d fs.DirEntry, err error) error {
-			if err != nil {
-				return err
-			}
-			name := t.prefix + "/" + p
-			switch {
-			case d.IsDir():
-				put("dir", name)
-			case d.Type().IsRegular():
-				b, err := fs.ReadFile(t.fsys, p)
-				if err != nil {
-					return err
-				}
-				put("file", name, string(b))
-			case d.Type()&fs.ModeSymlink != 0:
-				target, err := fs.ReadLink(t.fsys, p)
-				if err != nil {
-					return err
-				}
-				put("symlink", name, target)
-			default:
-				return fmt.Errorf("%s: unsupported file type %v", name, d.Type())
-			}
-			return nil
-		})
-		if err != nil {
-			return "", fmt.Errorf("hashing the %s definition: %w", t.prefix, err)
-		}
-	}
-	return "sha256:" + hex.EncodeToString(h.Sum(nil)), nil
 }
 
 func writeMeta(dir string, m Meta) error {

@@ -1,4 +1,5 @@
 {
+  "type": "oci-artifact",
   "version": "v6.1.2",
   "archs": ["amd64", "arm64"],
   "source": {
@@ -9,11 +10,9 @@
   },
   "runner": {
     "type": "lima",
-    "lima": {
-      "profile": "lima.yaml",
-      "script": "build.sh",
-      "args": ["{{ .GuestSourceDir }}", "{{ .Platform }}"]
-    }
+    "profile": "lima.yaml",
+    "script": "build.sh",
+    "args": ["{{ .GuestSourceDir }}", "{{ .Platform }}"]
   },
   "assemble": {
     "from": "build/asset/podman-linux-{{ .Arch }}",

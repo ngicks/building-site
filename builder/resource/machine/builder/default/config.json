@@ -1,0 +1,5 @@
+{
+  "type": "bootc",
+  "containerfile": "Containerfile",
+  "profile": "lima.yaml"
+}

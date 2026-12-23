@@ -51,9 +51,9 @@ func closeOnCleanup(t *testing.T, c io.Closer) {
 
 func TestCategoryOpensEveryLayerThatHasIt(t *testing.T) {
 	r := newResourceDir(
-		layer("low", "artifact/a/config.json", "machine/m/x"),
+		layer("low", "artifact/a/v/config.json", "machine/m/x"),
 		layer("mid", "machine/m/y"),
-		layer("high", "artifact/b/config.json"),
+		layer("high", "artifact/b/v/config.json"),
 	)
 
 	artifact, err := r.Artifact()
@@ -62,7 +62,7 @@ func TestCategoryOpensEveryLayerThatHasIt(t *testing.T) {
 	}
 	closeOnCleanup(t, artifact)
 	want := [][]string{{"a"}, {"b"}}
-	if got := present(t, artifact.layers, "a", "b"); !slices.EqualFunc(got, want, slices.Equal) {
+	if got := present(t, artifact.d.layers, "a", "b"); !slices.EqualFunc(got, want, slices.Equal) {
 		t.Errorf("artifact layers hold %v, want %v", got, want)
 	}
 
@@ -72,30 +72,34 @@ func TestCategoryOpensEveryLayerThatHasIt(t *testing.T) {
 	}
 	closeOnCleanup(t, machine)
 	want = [][]string{{"m/x"}, {"m/y"}}
-	if got := present(t, machine.layers, "m/x", "m/y"); !slices.EqualFunc(got, want, slices.Equal) {
+	if got := present(t, machine.d.layers, "m/x", "m/y"); !slices.EqualFunc(got, want, slices.Equal) {
 		t.Errorf("machine layers hold %v, want %v", got, want)
 	}
 }
 
 func TestCategoryInNoLayerOpensEmpty(t *testing.T) {
-	r := newResourceDir(layer("low", "artifact/a/config.json"))
+	r := newResourceDir(layer("low", "artifact/a/v/config.json"))
 
-	builder, err := r.Builder()
+	unit, err := r.Unit()
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(builder.layers) != 0 {
-		t.Errorf("builder has %d layers, want 0", len(builder.layers))
+	if len(unit.d.layers) != 0 {
+		t.Errorf("unit has %d layers, want 0", len(unit.d.layers))
 	}
 }
 
 func TestNonDirectoryCategoryIsAnError(t *testing.T) {
 	r := newResourceDir(
-		layer("low", "builder/Containerfile"),
-		layer("high", "builder"),
+		layer("low", "unit/u/v/etc/x", "machine/m/v/config.json"),
+		layer("high", "unit"),
 	)
 
-	if _, err := r.Builder(); err == nil {
-		t.Fatal("Builder() succeeded with a plain file at builder in a layer")
+	if _, err := r.Unit(); err == nil {
+		t.Error("Unit() succeeded with a plain file at unit in a layer")
+	}
+	// Machines take their units from the same dirs.
+	if _, err := r.Machine(); err == nil {
+		t.Error("Machine() succeeded with a plain file at unit in a layer")
 	}
 }

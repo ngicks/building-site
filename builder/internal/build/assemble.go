@@ -8,13 +8,13 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/ngicks/building-site/builder/internal/artifact"
+	"github.com/ngicks/building-site/builder/internal/resourcedir/configjson"
 )
 
 // assemble prunes, overlays and stamps the built tree at treeDir as the
 // artifact's assemble block declares. overlay is nil when the block names no
 // overlay.
-func assemble(ctx context.Context, treeDir string, a artifact.Assemble, overlay fs.FS, version string) error {
+func assemble(ctx context.Context, treeDir string, a configjson.Assemble, overlay fs.FS, version string) error {
 	if info, err := os.Stat(treeDir); err != nil {
 		return fmt.Errorf("built tree: %w", err)
 	} else if !info.IsDir() {

@@ -1,8 +1,9 @@
 # Builder VM base: fedora-bootc plus what Lima's boot scripts need, so that
 # Lima never has to run dnf against the read-only /usr.
 #
-# `building-site bootstrap` builds this file with this directory as the build
-# context and installs the result over a Fedora cloud VM.
+# `building-site bootstrap` builds this file and installs the result over a
+# Fedora cloud VM. The build context is this directory. A unit that config.json
+# lists is in it at unit/<name>/<variant>/.
 FROM quay.io/fedora/fedora-bootc:45
 
 # cloud-init:   creates the Lima user from Lima's cidata and runs its boot.sh.
@@ -24,9 +25,8 @@ RUN rm -rf /usr/local && ln -s ../var/usrlocal /usr/local
 RUN systemctl enable cloud-init-main.service cloud-init-local.service \
       cloud-init-network.service cloud-config.service cloud-final.service sshd.service
 
-# Lima's serial.log is the only view of a boot that never reaches ssh.
-RUN mkdir -p /usr/lib/bootc/kargs.d \
- && printf 'kargs = ["console=tty0", "console=ttyS0,115200n8"]\n' \
-      > /usr/lib/bootc/kargs.d/10-builder-vm-console.toml
+# bootc/kargs.d: Lima's serial.log is the only view of a boot that never
+# reaches ssh, so the kernel logs to the serial console.
+COPY rootfs/ /
 
 RUN bootc container lint

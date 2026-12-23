@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 
 	"github.com/ngicks/building-site/builder/internal/artifact"
+	"github.com/ngicks/building-site/builder/internal/resourcedir/configjson"
 	"github.com/ngicks/building-site/builder/internal/tmpl"
 )
 
@@ -36,7 +37,7 @@ type job struct {
 
 type archBuild struct {
 	b       *Builder
-	cfg     artifact.Config
+	cfg     configjson.OciArtifact
 	runner  runner
 	overlay fs.FS
 	log     io.Writer
@@ -50,16 +51,9 @@ func (a archBuild) run(ctx context.Context) (string, error) {
 		return "", err
 	}
 
-	// git runs on the host, so the build environment needs no git and no
-	// network credentials. The checkout sits in the work dir the runner
-	// shares with the host.
-	ref, err := tmpl.Render("source.ref", a.cfg.Source.Ref, j.data)
-	if err != nil {
-		return "", err
-	}
 	src := filepath.Join(j.workDir, filepath.FromSlash(j.sourceDir))
-	if err := a.b.checkout(ctx, src, a.cfg.Source.Url, ref); err != nil {
-		return "", fmt.Errorf("checking out %s at %s: %w", a.cfg.Source.Url, ref, err)
+	if err := a.fetch(ctx, src, j); err != nil {
+		return "", err
 	}
 
 	_, _ = fmt.Fprintf(a.log, "building %s %s for %s\n", j.name, j.data["Version"], j.data["Platform"])
@@ -95,4 +89,24 @@ func (a archBuild) run(ctx context.Context) (string, error) {
 
 	a.runner.finish(ctx, j)
 	return out, nil
+}
+
+// fetch checks the source out into src.
+func (a archBuild) fetch(ctx context.Context, src string, j job) error {
+	switch s := a.cfg.Source.Value().(type) {
+	case configjson.GitSource:
+		// git runs on the host, so the build environment needs no git and no
+		// network credentials. The checkout sits in the work dir the runner
+		// shares with the host.
+		ref, err := tmpl.Render("source.ref", s.Ref, j.data)
+		if err != nil {
+			return err
+		}
+		if err := a.b.checkout(ctx, src, s.Url, ref); err != nil {
+			return fmt.Errorf("checking out %s at %s: %w", s.Url, ref, err)
+		}
+		return nil
+	default:
+		return fmt.Errorf("source %T is not supported", s)
+	}
 }

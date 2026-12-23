@@ -4,7 +4,7 @@ Building tools, builder-vm. VM defs. OCI Image
 
 building-site holds two Go CLIs:
 
-- `building-site` (module `builder/`) builds artifacts. Each artifact's `config.json` declares its build. The built-in artifact `podman-static` builds a static podman distribution ([podman-static]) for amd64 and arm64 inside Lima VMs.
+- `building-site` (module `builder/`) builds artifacts and manages the builder VMs. Each artifact's `config.json` declares its build. The built-in artifact `podman-static/v6.1.2` builds a static podman distribution ([podman-static]) for amd64 and arm64 inside Lima VMs.
 - `building-site-handler` (module `handler/`) installs built artifacts. Kind definition files declare what an install does.
 
 Artifact output targets an OCI image or OCI artifact. The builder will load it directly into local containers-storage or push it to a registry through `oci-distproxy`. Neither is implemented yet. The interim output is a tar.zst in the cache dir.
@@ -35,10 +35,15 @@ builder/                 module github.com/ngicks/building-site/builder
   embed.go                 embeds resource/
   resource/                built-in builder resources
   internal/service/        operations behind the CLI commands
-  internal/artifact/       config.json parsing and validation
+  kama.yaml                kama workflow that generates the config.json unions
+  internal/artifact/       target architectures
   internal/build/          generic build engine and runners
-  internal/resourcedir/    layer resolution
+  internal/scaffold/       creates the builder VM's base disk
+  internal/buildervm/      creates, starts and stops the builder VMs
+  internal/resourcedir/    typed resource tree: layers, from inheritance, units
+    configjson/            config.json model and validation
   internal/commwrap/limactl/  limactl wrapper and VM sizing
+  internal/commwrap/qemuimg/  qemu-img wrapper
   internal/tmpl/           text/template rendering
   internal/cfg/            cache base dir
   internal/cli/            terminal prompts
@@ -61,31 +66,37 @@ The two modules are independent. Neither imports the other.
 
 ```
 building-site artifact list [--resource-dir <dir>]...
-building-site artifact build <name> [--arch amd64,arm64] [--version <v>] [--recreate] [--yes] [--resource-dir <dir>]...
+building-site artifact build <name>/<variant> [--arch amd64,arm64] [--version <v>] [--recreate] [--yes] [--resource-dir <dir>]...
 ```
 
-`artifact list` prints the resolved artifact names. `artifact build` builds one artifact and prints the paths of the packed outputs.
+`artifact list` prints every artifact as `<name>/<variant>`. `artifact build` builds one artifact and prints the paths of the packed outputs.
 
-An artifact is a directory under `resource/artifact/` that directly contains `config.json`. Its name is its slash path relative to `resource/artifact/`, so artifacts may nest, e.g. `tools/foo`. Discovery stops at a directory that holds `config.json`, so a directory inside an artifact, such as its overlay, is never an artifact. A directory tree without `config.json` is not an artifact: `list` skips it, and `build` rejects its name.
+An artifact is the directory `resource/artifact/<name>/<variant>/`. Both `<name>` and `<variant>` are single path elements, e.g. `podman-static/v6.1.2`. The directory is an artifact when it holds `config.json` or `from`. `list` skips any other directory, and `build` rejects its name. A file `from` makes the artifact inherit another variant, as [Inheritance](#inheritance-through-from) describes.
+
+The resolved tree of an artifact must hold `config.json`. Its member `type` selects the kind of artifact:
+
+- `oci-artifact`: a source checkout built by a runner and packed into an archive. The rest of this section describes it.
+- `oci-image`: an artifact built as an OCI image. The model accepts it, but `artifact build` reports that it is not implemented.
 
 An artifact carries the upstream build output unmodified. Local configuration does not belong in an artifact. The handler applies it at install time.
 
 For each target arch, `artifact build`:
 
-1. Prepares the runner. The `lima` runner ensures the Lima instance `building-site-<name>-<arch>` exists and runs, where `<name>` has every `/` replaced by `-`. The instance has a native guest of that arch. The arch that matches the host runs hardware-accelerated. The other arch runs under full-system emulation and is slow. The runner asks before it creates or recreates a VM unless `--yes` is given. It recreates an instance that mounts a different work dir, and `--recreate` recreates it unconditionally.
-2. Checks out the source on the host with `git` into `<cache>/<name>/work/<arch>/<source.dir>`.
+1. Prepares the runner. The `lima` runner ensures the Lima instance `building-site-<name>-<variant>-<arch>` exists and runs, e.g. `building-site-podman-static-v6.1.2-amd64`. The instance has a native guest of that arch. The arch that matches the host runs hardware-accelerated. The other arch runs under full-system emulation and is slow. The runner asks before it creates or recreates a VM unless `--yes` is given. It recreates an instance that mounts a different work dir, and `--recreate` recreates it unconditionally.
+2. Checks out the source on the host with `git` into `<cache>/<name>/<variant>/work/<arch>/<source.dir>`.
 3. Runs the runner's script against the checkout.
 4. Assembles the built tree: it removes the `prune` paths, copies the overlay over the tree and writes the version into the version file.
-5. Packs the tree into `<cache>/<name>/out/<pack.name>` and stops the VM.
+5. Packs the tree into `<cache>/<name>/<variant>/out/<pack.name>` and stops the VM.
 
 The archs build one after another. `--version` overrides `version`, and `--arch` overrides `archs`.
 
 ### config.json reference
 
-The built-in `builder/resource/artifact/podman-static/config.json`:
+The built-in `builder/resource/artifact/podman-static/v6.1.2/config.json`:
 
 ```json
 {
+  "type": "oci-artifact",
   "version": "v6.1.2",
   "archs": ["amd64", "arm64"],
   "source": {
@@ -96,11 +107,9 @@ The built-in `builder/resource/artifact/podman-static/config.json`:
   },
   "runner": {
     "type": "lima",
-    "lima": {
-      "profile": "lima.yaml",
-      "script": "build.sh",
-      "args": ["{{ .GuestSourceDir }}", "{{ .Platform }}"]
-    }
+    "profile": "lima.yaml",
+    "script": "build.sh",
+    "args": ["{{ .GuestSourceDir }}", "{{ .Platform }}"]
   },
   "assemble": {
     "from": "build/asset/podman-linux-{{ .Arch }}",
@@ -113,18 +122,20 @@ The built-in `builder/resource/artifact/podman-static/config.json`:
 }
 ```
 
-Unknown members are errors. Fields marked "template" are Go text/templates with `missingkey=error`. Templates see:
+`type`, `source.type` and `runner.type` select a variant of a tagged union. A `type` that names no variant is an error. Unknown members are logged as warnings and otherwise ignored. Fields marked "template" are Go text/templates with `missingkey=error`. Templates see:
 
-- `.Name`: the artifact name
+- `.Name`: the artifact's `<name>`
+- `.Variant`: the artifact's `<variant>`
 - `.Version`: `version`, or `--version`
 - `.Arch`: the target arch in GOARCH spelling, e.g. `arm64`
 - `.Platform`: `linux/<arch>`
-- `.GuestWorkDir`, `.GuestSourceDir`: the work dir and the checkout inside the build VM; only `runner.lima.args` sees them
+- `.GuestWorkDir`, `.GuestSourceDir`: the work dir and the checkout inside the build VM; only `runner.args` sees them
 
 Fields:
 
 | Field | Required | Meaning |
 | --- | --- | --- |
+| `type` | yes | `oci-artifact`. |
 | `version` | yes | Default version to build. |
 | `archs` | yes | Default target archs: `amd64`, `arm64`. `x86_64` and `aarch64` are accepted as aliases. |
 | `source.type` | yes | Source kind. Only `git` is supported. |
@@ -132,28 +143,28 @@ Fields:
 | `source.ref` | yes | Template. Anything `git checkout` accepts, e.g. `tags/{{ .Version }}`. |
 | `source.dir` | yes | Checkout path relative to the per-arch work dir. |
 | `runner.type` | yes | Build environment. Only `lima` is supported. |
-| `runner.lima.profile` | yes for `lima` | Lima YAML relative to the artifact dir. See [Lima runner](#lima-runner). |
-| `runner.lima.script` | yes for `lima` | Bash script relative to the artifact dir. It runs in the guest as `bash -c <script> <script name> <args>...`. |
-| `runner.lima.args` | no | Templates. Arguments passed to the script. |
+| `runner.profile` | yes for `lima` | Lima YAML relative to the artifact's resolved tree. See [Lima runner](#lima-runner). |
+| `runner.script` | yes for `lima` | Bash script relative to the artifact's resolved tree. It runs in the guest as `bash -c <script> <script name> <args>...`. |
+| `runner.args` | no | Templates. Arguments passed to the script. |
 | `assemble.from` | yes | Template. The built tree's path relative to the checkout. |
 | `assemble.prune` | no | Paths relative to the built tree to remove before the overlay is copied. |
-| `assemble.overlay` | no | Directory relative to the artifact dir. Its files are copied over the built tree and overwrite existing files. |
+| `assemble.overlay` | no | Directory relative to the artifact's resolved tree. Its files are copied over the built tree and overwrite existing files. |
 | `assemble.versionFile` | no | Path relative to the built tree. The version and a newline are written to it. |
 | `pack.format` | yes | Output format. Only `tar.zst-seekable` is supported: a tar in seekable zstd with about 1 MiB frames. |
-| `pack.name` | yes | Template. Output file name under `<cache>/<name>/out/`. |
+| `pack.name` | yes | Template. Output file name under `<cache>/<name>/<variant>/out/`. |
 
-Every path must be relative and must not contain `..`. The builder checks that `runner.lima.profile`, `runner.lima.script` and `assemble.overlay` exist before it starts a VM.
+Every path must be relative and must not contain `..`. The builder checks that `runner.profile`, `runner.script` and `assemble.overlay` exist in the resolved tree before it starts a VM.
 
 ### Lima runner
 
-`runner.lima.profile` is a plain Lima YAML. The runner injects the host-specific values at creation time:
+`runner.profile` is a plain Lima YAML. The runner injects the host-specific values at creation time:
 
 - `arch`: `x86_64` or `aarch64`
 - `cpus`: the host CPU count
 - `memory`: the lesser of 8GiB and half the host RAM
 - a writable mount of the per-arch work dir at `/mnt/building-site/work`
 
-The runner copies the artifact dir to a temporary directory and starts the instance from a generated YAML whose `base:` points at the copied profile. The injected values win over the same keys in the profile. A setting changed in the profile takes effect only for a new instance, so use `--recreate` after editing it.
+The runner copies the artifact's resolved tree to a temporary directory and starts the instance from a generated YAML whose `base:` points at the copied profile. The injected values win over the same keys in the profile. A setting changed in the profile takes effect only for a new instance, so use `--recreate` after editing it.
 
 Host requirements are [Lima](https://lima-vm.io) 2.0+ (`limactl`) and `git`.
 
@@ -169,7 +180,7 @@ Host requirements are [Lima](https://lima-vm.io) 2.0+ (`limactl`) and `git`.
 Built artifacts live under `${XDG_CACHE_HOME:-$HOME/.cache}/ngicks/building-site`. The path is the same on Linux and macOS.
 
 ```
-<cache>/<name>/
+<cache>/<name>/<variant>/
   work/<arch>/<source.dir>/   source checkout, mounted into the VM
   out/<pack.name>             packed outputs
 ```
@@ -178,25 +189,111 @@ Built artifacts live under `${XDG_CACHE_HOME:-$HOME/.cache}/ngicks/building-site
 
 ```
 builder/resource/
-  artifact/<name>/          artifact definitions, each with config.json
-    podman-static/
+  artifact/<name>/<variant>/  artifact definitions
+    podman-static/v6.1.2/
       config.json
       lima.yaml
       build.sh
-  builder/                  builder VM definitions (empty)
-  machine/<name>/           machine definitions (empty)
-  automation/               automation steps (empty)
+  machine/<name>/<variant>/   machine definitions
+    scaffold/default/         VM that bootstrap turns into the base disk
+      config.json
+      lima.yaml
+    builder/default/          long-lived builder VM
+      config.json
+      Containerfile
+      lima.yaml
+      rootfs/
+  unit/<name>/<variant>/      file trees that machines share (none built in)
+  automation/                 automation steps (empty)
 ```
 
-Layers resolve as described in [Resource layers](#resource-layers). The units are:
+Layers resolve as described in [Resource layers](#resource-layers). A layer that adds `artifact/foo/v2/` leaves a lower layer's `artifact/foo/v1/` visible. A layer whose `artifact/foo/v1/` holds neither `config.json` nor `from` hides `foo/v1`, and `build foo/v1` reports that such a directory shadows it. A replacing layer must provide every file its resolved tree needs, or inherit them through `from`.
 
-- `artifact/<first>/`, where `<first>` is the first path component of an artifact name. The providing layer decides alone which artifacts exist below `artifact/<first>/`. A layer that adds `artifact/foo/bar/config.json` hides every lower-layer artifact under `artifact/foo/`, including `foo` itself. A layer whose `artifact/foo/` holds only a README hides `foo`, and `build foo` reports that a directory without `config.json` shadows it. A replacing layer must provide every file its `config.json` references.
-- `builder/` as a whole.
-- `machine/<name>/`.
+### Machines
 
-### bootstrap
+A machine's `config.json` declares its kind in `type`:
 
-`bootstrap` is reserved for bringing up the bootc-managed builder VM, whose definitions will live in `resource/builder/`. It is not implemented, and the CLI has no `bootstrap` command.
+- `lima`: a stock cloud image that Lima boots from the machine's Lima YAML.
+- `bootc`: a bootc image built from the machine's `Containerfile`. Lima boots the result from the machine's Lima YAML.
+
+```json
+{
+  "type": "bootc",
+  "containerfile": "Containerfile",
+  "profile": "lima.yaml",
+  "units": ["podman-rootful/default"]
+}
+```
+
+| Field | Types | Meaning |
+| --- | --- | --- |
+| `type` | all | `lima` or `bootc`. Required. |
+| `profile` | all | Lima YAML in the machine's resolved tree. Defaults to `lima.yaml`. |
+| `units` | all | Units of the machine as `<name>/<variant>`, in order. |
+| `containerfile` | `bootc` | Image definition in the machine's resolved tree. Defaults to `Containerfile`. |
+
+Unknown members are logged as warnings.
+
+#### Units and rootfs
+
+A unit is the directory `unit/<name>/<variant>/`. Its tree stands for `/` of a machine: `unit/foo/default/etc/foo.conf` becomes `/etc/foo.conf`. A unit has no `config.json`. Any non-empty directory is a unit. It may inherit another unit through `from`. The top-level `from` file never reaches a machine.
+
+A machine may hold a directory `rootfs/` with its own files for `/`.
+
+The type of the machine decides how these files get there:
+
+- `lima`: `building-site` copies them into the guest as root, once, right after it created the instance. The units come first, in the listed order, and `rootfs/` comes last. A later file replaces an earlier one at the same path. A later start copies nothing. The guest needs `bash` and GNU `tar`. The guest has booted by then, so a copied systemd unit takes effect only after a daemon-reload or a reboot.
+- `bootc`: `building-site` copies nothing into the guest. The `Containerfile` copies the files into the image. Its build context is the machine's resolved tree plus each listed unit at `unit/<name>/<variant>/`, so the machine's own tree must not hold `unit` at its top level:
+
+```dockerfile
+COPY unit/podman-rootful/default/ /
+COPY rootfs/ /
+```
+
+Copied files belong to root and keep the modes they have in the layer. Their modification time is 1970-01-01. For a `lima` machine, a directory that exists in the guest keeps its mode, and the copied paths get the SELinux labels of the guest's policy. The built-in layer is embedded in the binary, which drops file modes: its files are 0644 and its directories 0755. Set an exec bit on a built-in file in the `Containerfile`, e.g. with `COPY --chmod`.
+
+### Inheritance through from
+
+An artifact, machine or unit dir may hold a file named `from`. It holds one line `<name>/<variant>` of the same category, e.g. `podman-static/v6.1.2`. Surrounding whitespace is ignored. The resolved tree is the dir itself laid over the resolved tree of the definition `from` names. A file of the child hides the file at the same path of the parent. File contents never merge. The parent resolves through the layers by the same rule, so the parent may live in any layer. Chains are allowed.
+
+An artifact or machine dir with `from` may omit `config.json` and inherit it. A cycle, a malformed `from` or a missing parent is an error that names the `from` file and its layer.
+
+A variant that changes only the Lima profile of the built-in podman-static looks like this in a `--resource-dir` layer:
+
+```
+artifact/podman-static/v6.1.2-bigdisk/
+  from        podman-static/v6.1.2
+  lima.yaml   the changed profile
+```
+
+## building-site bootstrap
+
+```
+building-site bootstrap [--arch amd64,arm64] [--recreate] [--resource-dir <dir>]...
+```
+
+`bootstrap` creates the base disk of the builder VM for each arch and prints its path. The default arch is the host's. For each arch it:
+
+1. Boots a temporary Lima VM from the `lima` machine `scaffold/default` and copies that machine's units and `rootfs/` into it.
+2. Builds the image of the `bootc` machine `builder/default` inside that VM.
+3. Installs the image over the VM's own root, restarts into it and removes the old OS.
+4. Resets the identity of the system, powers the VM off and converts its disk to `<cache>/vm/builder-vm/<arch>/base.qcow2`.
+5. Deletes the VM.
+
+`base.json` next to the disk records a hash of the inputs: the resolved trees of both machines, their units and the scaffold's scripts. `bootstrap` leaves a base disk with the current hash alone unless `--recreate` is given. An edit to a definition that these inherit from also makes the base disk stale.
+
+Host requirements are Lima 2.0+ and `qemu-img`.
+
+## building-site builder
+
+```
+building-site builder up [--arch amd64,arm64] [--resource-dir <dir>]...
+building-site builder down [--arch amd64,arm64]
+```
+
+`builder up` makes the base disk current as `bootstrap` does, then creates or starts the Lima instance `building-site-builder-<arch>` from it with the Lima YAML of `builder/default`. It deletes and recreates an instance made from an older base disk. The Lima disk `building-site-builder-<arch>-data` holds `/var/lib/containers` and survives the recreation. `builder down` stops the instances and keeps them.
+
+`artifact build` does not use the builder VM.
 
 ## building-site-handler install
 
@@ -236,15 +333,15 @@ Every path and substitution value is a Go text/template with `missingkey=error`,
 
 The handler extracts into a staging directory next to the destination and moves it into place before the first symlink step. A failed install leaves the previous tree and link untouched. Reinstalling a version replaces its tree.
 
-`--resource-dir <dir>` adds a layer that holds `kind/<name>/`. The unit is `kind/<name>/`, resolved as described in [Resource layers](#resource-layers). A providing directory without `kind.yaml` hides the kind, and `install` reports that it is shadowed.
+`--resource-dir <dir>` adds a layer that holds `kind/<name>/`. The layers resolve per `kind/<name>/`, as described in [Resource layers](#resource-layers). A providing directory without `kind.yaml` hides the kind, and `install` reports that it is shadowed.
 
 ## Resource layers
 
 Both CLIs take the repeatable `--resource-dir <dir>` flag. Each layer uses the same structure as the module's `resource/` tree. A later flag takes precedence over an earlier one, and every flag takes precedence over the built-in layer. No default location or environment variable adds layers.
 
-Layers resolve per unit and never merge files. The unit of `artifact/`, `machine/` and `kind/` is the first path component under the category directory. The unit of `builder/` is the whole directory.
+Layers resolve per definition. A definition of `artifact/`, `machine/` and `unit/` is the directory `<name>/<variant>/` under the category directory. A definition of `kind/` is the directory `<name>/`.
 
-- The highest-precedence layer that has a unit as a non-empty directory provides that unit wholesale. Lower layers contribute nothing to it, whether or not the providing directory holds `config.json` or `kind.yaml`.
+- The highest-precedence layer that has a definition as a non-empty directory provides it wholesale. Lower layers contribute nothing to it, whether or not the providing directory holds `config.json` or `kind.yaml`. Only `from` merges files. It merges the trees of two definitions, which may come from different layers.
 - An empty directory shadows nothing.
-- A non-directory at a unit's path is an error.
+- A non-directory at a definition's path is an error. For `artifact/`, `machine/` and `unit/`, a non-directory at `<name>` is an error too.
 - The category directory itself shadows nothing, so a layer may add new names.
