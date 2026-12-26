@@ -15,7 +15,7 @@ var testdata embed.FS
 func TestBuiltinFsAdaptsEmbedFs(t *testing.T) {
 	l := vroot.FromIoFs(builtinFs{testdata}, "embed")
 
-	info, err := l.Lstat("testdata/machine/m/v/lima.yaml")
+	info, err := l.Lstat("testdata/machine/profile/m/v/lima.yaml")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -28,7 +28,7 @@ func TestBuiltinFsAdaptsEmbedFs(t *testing.T) {
 	if _, err := l.Lstat("testdata/none"); !errors.Is(err, fs.ErrNotExist) {
 		t.Errorf("Lstat of a missing file: err = %v, want fs.ErrNotExist", err)
 	}
-	if _, err := l.ReadLink("testdata/machine/m/v/lima.yaml"); err == nil {
+	if _, err := l.ReadLink("testdata/machine/profile/m/v/lima.yaml"); err == nil {
 		t.Error("ReadLink of a regular file succeeded")
 	}
 	if _, err := l.ReadLink("testdata/none"); !errors.Is(err, fs.ErrNotExist) {

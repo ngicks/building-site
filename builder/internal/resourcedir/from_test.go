@@ -201,8 +201,8 @@ func TestFromErrors(t *testing.T) {
 // definition in an OS dir takes from the embedded tree and from its own dir.
 func TestRawFileReadAtThroughOverlay(t *testing.T) {
 	dir := t.TempDir()
-	writeFile(t, filepath.Join(dir, "machine", "scaffold", "child", "from"), "scaffold/default")
-	writeFile(t, filepath.Join(dir, "machine", "scaffold", "child", "lima.yaml"), "vmType: vz\n")
+	writeFile(t, filepath.Join(dir, "machine", "profile", "scaffold", "child", "from"), "scaffold/default")
+	writeFile(t, filepath.Join(dir, "machine", "profile", "scaffold", "child", "lima.yaml"), "vmType: vz\n")
 	r, err := Open(buildingsite.Resource(), []string{dir})
 	if err != nil {
 		t.Fatal(err)

@@ -31,9 +31,9 @@ const (
 type EnsureOption struct {
 	Arch artifact.Arch
 	// Machine is the lima machine the scaffold VM boots from.
-	Machine resourcedir.Machine
+	Machine resourcedir.MachineProfile
 	// Builder is the bootc machine whose image becomes the base disk.
-	Builder resourcedir.Machine
+	Builder resourcedir.MachineProfile
 	// Dir is the base dir of Arch. It receives BaseFile and MetaFile.
 	Dir string
 	// Recreate scaffolds even when the base disk is current.

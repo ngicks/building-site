@@ -48,22 +48,8 @@ func (a Artifact) Layer() string { return a.def.layer() }
 
 // ConfigJson reads, parses and validates [ConfigJson].
 func (a Artifact) ConfigJson() (configjson.Artifact, error) {
-	b, err := a.def.read(ConfigJson)
-	if err != nil {
-		return configjson.Artifact{}, a.def.fileErr(artifactName, ConfigJson, err)
-	}
-	cfg, err := configjson.ParseArtifact(b)
-	if err != nil {
-		return configjson.Artifact{}, a.def.fileErr(artifactName, ConfigJson, err)
-	}
-	return cfg, nil
+	return parseFile(a.def, ConfigJson, configjson.ParseArtifact)
 }
 
 // ConfigJsonRaw opens [ConfigJson] unparsed.
-func (a Artifact) ConfigJsonRaw() (RawFile, error) {
-	f, err := a.def.open(ConfigJson)
-	if err != nil {
-		return nil, a.def.fileErr(artifactName, ConfigJson, err)
-	}
-	return f, nil
-}
+func (a Artifact) ConfigJsonRaw() (RawFile, error) { return a.def.open(ConfigJson) }

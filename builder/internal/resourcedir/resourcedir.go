@@ -4,15 +4,20 @@
 // resource/ tree. A [ResourceDir] holds the layers, and each category under it
 // opens as its own type that holds that category's dir of every layer.
 //
-// The categories artifact/, machine/ and unit/ hold their definitions two levels
-// deep, at <category>/<name>/<variant>/, and a [Ref] addresses one. The
-// highest-precedence layer that has a definition as a non-empty dir provides it
-// wholesale. A definition may inherit from another one of its category through
-// [FromFile]: its resolved tree is its own dir laid over the resolved tree of
-// the definition it names, file by file.
+//	artifact/<name>/<variant>/            something to build
+//	machine/profile/<name>/<variant>/     a machine, made of machine units
+//	machine/unit/<name>/<variant>/        files laid over the root of a machine
+//	automation/profile/<name>/<variant>/  an automation, made of automation units
+//	automation/unit/<name>/<variant>/     one small ansible role
 //
-// A machine lists units, the reusable file trees laid over its root, in its
-// [ConfigJson].
+// The highest-precedence layer that has a definition as a non-empty dir
+// provides it wholesale.
+//
+// A [Ref] addresses a definition in its category. A definition may inherit from
+// another one of its category through [FromFile]: its resolved tree is its own
+// dir laid over the resolved tree of the definition it names, file by file.
+//
+// The profiles combine units by listing them in their [ConfigJson].
 package resourcedir
 
 import (
@@ -25,9 +30,11 @@ import (
 )
 
 const (
-	artifactName = "artifact"
-	machineName  = "machine"
-	unitName     = "unit"
+	artifactCategory          = "artifact"
+	machineProfileCategory    = "machine/profile"
+	machineUnitCategory       = "machine/unit"
+	automationProfileCategory = "automation/profile"
+	automationUnitCategory    = "automation/unit"
 
 	// builtinName names the embedded layer in error messages.
 	builtinName = "built-in"
@@ -35,12 +42,12 @@ const (
 
 // Notable files and dirs inside a definition.
 const (
-	// ConfigJson declares the type of an artifact or machine. The resolved
-	// tree of every artifact and machine has it. A unit has none.
+	// ConfigJson declares the type of a definition. Every resolved tree has it
+	// except that of a machine unit.
 	ConfigJson = "config.json"
 	// FromFile names the definition another one inherits from, as one line
-	// <name>/<variant> of the same category. An artifact or machine variant
-	// dir that holds ConfigJson or FromFile is a definition.
+	// <name>/<variant> of the same category. A dir that holds ConfigJson
+	// or FromFile is a definition. Any non-empty dir is a machine unit.
 	FromFile = "from"
 	// MachineLimaYaml is the Lima template of a machine whose config.json
 	// names none.
@@ -50,10 +57,10 @@ const (
 	MachineContainerfile = "Containerfile"
 	// MachineRootfsDir holds the machine's own files to lay over its root.
 	MachineRootfsDir = "rootfs"
-	// MachineUnitDir holds the units of a bootc machine in the build context
-	// of its image, at unit/<name>/<variant>/. The machine's own tree must not
-	// have it.
-	MachineUnitDir = unitName
+	// MachineContextUnitDir holds the units of a bootc machine in the build
+	// context of its image, at unit/<name>/<variant>/. The machine's own tree
+	// must not have it.
+	MachineContextUnitDir = "unit"
 )
 
 // ResourceDir is the resource tree over its layers.
@@ -82,30 +89,50 @@ func (r *ResourceDir) Close() error { return closeAll(r.layers) }
 
 // Artifact opens the artifact/ dir of every layer that has one.
 func (r *ResourceDir) Artifact() (ArtifactDir, error) {
-	layers, err := r.open(artifactName)
-	return ArtifactDir{newVariantDir(artifactName, layers)}, err
+	layers, err := r.open(artifactCategory)
+	return ArtifactDir{newVariantDir(artifactCategory, layers)}, err
 }
 
-// Machine opens the machine/ dir of every layer that has one, and the unit/
-// dirs its machines take their units from.
-func (r *ResourceDir) Machine() (MachineDir, error) {
-	layers, err := r.open(machineName)
+// MachineProfile opens the machine/profile/ dir of every layer that has one,
+// and the machine/unit/ dirs the profiles take their units from.
+func (r *ResourceDir) MachineProfile() (MachineProfileDir, error) {
+	layers, err := r.open(machineProfileCategory)
 	if err != nil {
-		return MachineDir{}, err
+		return MachineProfileDir{}, err
 	}
-	units, err := r.Unit()
+	units, err := r.MachineUnit()
 	if err != nil {
-		return MachineDir{}, errors.Join(err, closeAll(layers))
+		return MachineProfileDir{}, errors.Join(err, closeAll(layers))
 	}
-	return MachineDir{d: newVariantDir(machineName, layers), units: units}, nil
+	return MachineProfileDir{d: newVariantDir(machineProfileCategory, layers), units: units}, nil
 }
 
-// Unit opens the unit/ dir of every layer that has one.
-func (r *ResourceDir) Unit() (UnitDir, error) {
-	layers, err := r.open(unitName)
-	d := newVariantDir(unitName, layers)
+// MachineUnit opens the machine/unit/ dir of every layer that has one.
+func (r *ResourceDir) MachineUnit() (MachineUnitDir, error) {
+	layers, err := r.open(machineUnitCategory)
+	d := newVariantDir(machineUnitCategory, layers)
 	d.bare = true
-	return UnitDir{d}, err
+	return MachineUnitDir{d}, err
+}
+
+// AutomationProfile opens the automation/profile/ dir of every layer that has
+// one, and the automation/unit/ dirs the profiles take their units from.
+func (r *ResourceDir) AutomationProfile() (AutomationProfileDir, error) {
+	layers, err := r.open(automationProfileCategory)
+	if err != nil {
+		return AutomationProfileDir{}, err
+	}
+	units, err := r.AutomationUnit()
+	if err != nil {
+		return AutomationProfileDir{}, errors.Join(err, closeAll(layers))
+	}
+	return AutomationProfileDir{d: newVariantDir(automationProfileCategory, layers), units: units}, nil
+}
+
+// AutomationUnit opens the automation/unit/ dir of every layer that has one.
+func (r *ResourceDir) AutomationUnit() (AutomationUnitDir, error) {
+	layers, err := r.open(automationUnitCategory)
+	return AutomationUnitDir{newVariantDir(automationUnitCategory, layers)}, err
 }
 
 // open returns the category dir of every layer that has it, in layer order.
@@ -121,15 +148,12 @@ func (r *ResourceDir) open(category string) (subs []vroot.Fs[vroot.File], err er
 		}
 	}()
 	for _, l := range r.layers {
-		info, err := l.Stat(category)
+		ok, err := isDir(l, category)
 		if err != nil {
-			if errors.Is(err, fs.ErrNotExist) {
-				continue
-			}
-			return subs, fmt.Errorf("opening %s in layer %s: %w", category, l.Name(), err)
+			return subs, err
 		}
-		if !info.IsDir() {
-			return subs, fmt.Errorf("opening %s: layer %s has it as a non-directory", category, l.Name())
+		if !ok {
+			continue
 		}
 		sub, err := vroot.Sub(l, category)
 		if err != nil {

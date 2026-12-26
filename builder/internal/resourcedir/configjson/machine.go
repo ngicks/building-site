@@ -21,6 +21,17 @@ func ParseMachine(body []byte) (Machine, error) {
 	return m, nil
 }
 
+// ProfileAndUnits returns the members that every kind of machine has.
+func (v Machine) ProfileAndUnits() (profile string, units []string) {
+	switch m := v.value.(type) {
+	case LimaMachine:
+		return m.Profile, m.Units
+	case BootcMachine:
+		return m.Profile, m.Units
+	}
+	return "", nil
+}
+
 // machineKind is the body of a machine's config.json.
 //
 //kama:enum tagged, name=Machine, tag="type", LimaMachine="lima", BootcMachine="bootc"
@@ -205,7 +216,7 @@ func (v *Machine) UnmarshalXML(d *xml.Decoder, start xml.StartElement) error {
 type LimaMachine struct {
 	// Profile is a path in the machine's resolved tree.
 	Profile string `json:"profile,omitzero"`
-	// Units are <name>/<variant> refs.
+	// Units are <name>/<variant> refs of machine units.
 	Units []string `json:"units,omitzero"`
 
 	Unknown map[string]any `json:",embed"`
@@ -231,7 +242,7 @@ type BootcMachine struct {
 	Containerfile string `json:"containerfile,omitzero"`
 	// Profile is a path in the machine's resolved tree.
 	Profile string `json:"profile,omitzero"`
-	// Units are <name>/<variant> refs.
+	// Units are <name>/<variant> refs of machine units.
 	Units []string `json:"units,omitzero"`
 
 	Unknown map[string]any `json:",embed"`

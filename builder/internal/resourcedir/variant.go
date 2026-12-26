@@ -16,7 +16,7 @@ import (
 // variantDir is a category dir over the layers that have it. Its definitions
 // live at <name>/<variant>.
 type variantDir struct {
-	// kind names the category in messages, e.g. "artifact".
+	// kind names the category in messages, e.g. "machine profile".
 	kind string
 	// bare says that a definition is a plain file tree without ConfigJson.
 	// Every non-empty dir then is a definition, and its resolved tree leaves
@@ -29,8 +29,8 @@ type variantDir struct {
 	views *openViews
 }
 
-func newVariantDir(kind string, layers []vroot.Fs[vroot.File]) variantDir {
-	return variantDir{kind: kind, layers: layers, views: &openViews{}}
+func newVariantDir(category string, layers []vroot.Fs[vroot.File]) variantDir {
+	return variantDir{kind: strings.ReplaceAll(category, "/", " "), layers: layers, views: &openViews{}}
 }
 
 // openViews closes the merged views a variantDir handed out, since the
@@ -151,7 +151,7 @@ func (d variantDir) open(ref Ref) (definition, error) {
 		cur = parent
 	}
 
-	def := definition{ref: ref, from: own, hasFrom: hasFrom, fsys: chain[0].fsys, chain: chain}
+	def := definition{kind: d.kind, ref: ref, from: own, hasFrom: hasFrom, fsys: chain[0].fsys, chain: chain}
 	if len(chain) > 1 || d.bare {
 		var hidden []string
 		if d.bare {

@@ -26,7 +26,7 @@ import (
 )
 
 // The machine definition the scaffold VM boots from is
-// machine/<MachineName>/<MachineVariant>.
+// machine/profile/<MachineName>/<MachineVariant>.
 const (
 	MachineName    = "scaffold"
 	MachineVariant = "default"

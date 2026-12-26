@@ -15,11 +15,11 @@ import (
 	buildingsite "github.com/ngicks/building-site/builder"
 )
 
-func machineFrom(t *testing.T, limaYaml string) Machine {
+func machineFrom(t *testing.T, limaYaml string) MachineProfile {
 	t.Helper()
 	r := newResourceDir(vroot.FromIoFs(fstest.MapFS{
-		"machine/m/v/config.json": file(limaConfig),
-		"machine/m/v/lima.yaml":   file(limaYaml),
+		"machine/profile/m/v/config.json": file(limaConfig),
+		"machine/profile/m/v/lima.yaml":   file(limaYaml),
 	}, "test"))
 	m, err := openMachine(t, r, "m/v")
 	if err != nil {
@@ -151,7 +151,7 @@ func TestMachineLimaYamlErrorsNameTheLayer(t *testing.T) {
 		t.Errorf("malformed: err = %v, want a parse error naming layer test", err)
 	}
 
-	r := newResourceDir(mapLayer("test", "machine/m/v/config.json", "machine/m/v/other"))
+	r := newResourceDir(mapLayer("test", "machine/profile/m/v/config.json", "machine/profile/m/v/other"))
 	m, err := openMachine(t, r, "m/v")
 	if err != nil {
 		t.Fatal(err)
@@ -168,7 +168,7 @@ func TestMachineLimaYamlErrorsNameTheLayer(t *testing.T) {
 }
 
 func TestMachineLimaYamlRawRejectsDirectory(t *testing.T) {
-	r := newResourceDir(mapLayer("test", "machine/m/v/config.json", "machine/m/v/lima.yaml/inner"))
+	r := newResourceDir(mapLayer("test", "machine/profile/m/v/config.json", "machine/profile/m/v/lima.yaml/inner"))
 	m, err := openMachine(t, r, "m/v")
 	if err != nil {
 		t.Fatal(err)
@@ -215,8 +215,8 @@ func TestMachineLimaYamlBuiltin(t *testing.T) {
 // wraps it, an OS dir and an fs.FS.
 func TestRawFileReadAt(t *testing.T) {
 	dir := t.TempDir()
-	writeFile(t, filepath.Join(dir, "machine", "m", "v", "config.json"), limaConfig)
-	writeFile(t, filepath.Join(dir, "machine", "m", "v", "lima.yaml"), "vmType: qemu\n")
+	writeFile(t, filepath.Join(dir, "machine", "profile", "m", "v", "config.json"), limaConfig)
+	writeFile(t, filepath.Join(dir, "machine", "profile", "m", "v", "lima.yaml"), "vmType: qemu\n")
 	r, err := Open(buildingsite.Resource(), []string{dir})
 	if err != nil {
 		t.Fatal(err)
@@ -233,7 +233,7 @@ func TestRawFileReadAt(t *testing.T) {
 	}
 	mapFs := machineFrom(t, "vmType: qemu\n")
 
-	for name, m := range map[string]Machine{"embed": builtin, "os": osDir, "fs.FS": mapFs} {
+	for name, m := range map[string]MachineProfile{"embed": builtin, "os": osDir, "fs.FS": mapFs} {
 		want := readString(t, m.Fs(), "lima.yaml")
 		f, err := m.LimaYamlRaw()
 		if err != nil {
@@ -257,10 +257,10 @@ func TestRawFileReadAt(t *testing.T) {
 
 func TestMachineLimaProfile(t *testing.T) {
 	r := newResourceDir(vroot.FromIoFs(fstest.MapFS{
-		"machine/m/custom/config.json": file(`{"type":"lima","profile":"vm/x.yaml"}`),
-		"machine/m/custom/vm/x.yaml":   file("vmType: vz\n"),
-		"machine/m/bootc/config.json":  file(`{"type":"bootc","profile":"vm/y.yaml"}`),
-		"machine/m/bad/config.json":    file(`{"type":"qemu"}`),
+		"machine/profile/m/custom/config.json": file(`{"type":"lima","profile":"vm/x.yaml"}`),
+		"machine/profile/m/custom/vm/x.yaml":   file("vmType: vz\n"),
+		"machine/profile/m/bootc/config.json":  file(`{"type":"bootc","profile":"vm/y.yaml"}`),
+		"machine/profile/m/bad/config.json":    file(`{"type":"qemu"}`),
 	}, "test"))
 
 	m, err := openMachine(t, r, "m/custom")
@@ -286,7 +286,7 @@ func TestMachineLimaProfile(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := bad.LimaYamlRaw(); err == nil || !strings.Contains(err.Error(), "machine m/bad: config.json in layer test") {
+	if _, err := bad.LimaYamlRaw(); err == nil || !strings.Contains(err.Error(), "machine profile m/bad: config.json in layer test") {
 		t.Errorf("err = %v, want an error naming config.json and layer test", err)
 	}
 }

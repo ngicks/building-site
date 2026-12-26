@@ -73,7 +73,7 @@ func Bootstrap(ctx context.Context, opt BootstrapOption) ([]scaffold.Result, err
 // resources keeps the machine definitions the builder VM commands read open.
 type resources struct {
 	rd       *resourcedir.ResourceDir
-	machines resourcedir.MachineDir
+	machines resourcedir.MachineProfileDir
 }
 
 func openResources(dirs []string) (*resources, error) {
@@ -81,7 +81,7 @@ func openResources(dirs []string) (*resources, error) {
 	if err != nil {
 		return nil, err
 	}
-	machines, err := rd.Machine()
+	machines, err := rd.MachineProfile()
 	if err != nil {
 		return nil, errors.Join(err, rd.Close())
 	}
@@ -95,8 +95,8 @@ func (r *resources) Close() error {
 // baseDisks makes the base disks current with the definitions it resolved.
 type baseDisks struct {
 	scaffolder *scaffold.Scaffolder
-	machine    resourcedir.Machine
-	builder    resourcedir.Machine
+	machine    resourcedir.MachineProfile
+	builder    resourcedir.MachineProfile
 	cache      string
 }
 

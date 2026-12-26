@@ -17,20 +17,20 @@ import (
 )
 
 const (
-	scaffoldDir = "machine/" + MachineName + "/" + MachineVariant + "/"
-	builderDir  = "machine/builder/default/"
+	scaffoldDir = "machine/profile/" + MachineName + "/" + MachineVariant + "/"
+	builderDir  = "machine/profile/builder/default/"
 )
 
 // openMachines resolves the scaffold machine and the builder machine from the
 // built-in layer builtin, followed by dirs.
-func openMachines(t *testing.T, builtin fs.FS, dirs ...string) (machine, builder resourcedir.Machine) {
+func openMachines(t *testing.T, builtin fs.FS, dirs ...string) (machine, builder resourcedir.MachineProfile) {
 	t.Helper()
 	rd, err := resourcedir.Open(builtin, dirs)
 	if err != nil {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _ = rd.Close() })
-	machines, err := rd.Machine()
+	machines, err := rd.MachineProfile()
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -207,39 +207,39 @@ func TestEnsureRejectsBrokenDefinitionsBeforeVmWork(t *testing.T) {
 	}{
 		"no Containerfile": {
 			func(tree fstest.MapFS) { delete(tree, builderDir+resourcedir.MachineContainerfile) },
-			[]string{"machine builder/default: Containerfile in layer built-in"},
+			[]string{"machine profile builder/default: Containerfile in layer built-in"},
 		},
 		"no Lima template": {
 			func(tree fstest.MapFS) { delete(tree, scaffoldDir+resourcedir.MachineLimaYaml) },
-			[]string{"machine scaffold/default: lima.yaml in layer built-in"},
+			[]string{"machine profile scaffold/default: lima.yaml in layer built-in"},
 		},
 		"no Lima template of the builder VM": {
 			func(tree fstest.MapFS) { delete(tree, builderDir+resourcedir.MachineLimaYaml) },
-			[]string{"machine builder/default: lima.yaml in layer built-in"},
+			[]string{"machine profile builder/default: lima.yaml in layer built-in"},
 		},
 		"scaffold is bootc": {
 			func(tree fstest.MapFS) { tree[scaffoldDir+resourcedir.ConfigJson] = file(`{"type":"bootc"}`) },
-			[]string{"machine scaffold/default", "layer built-in", "must be lima"},
+			[]string{"machine profile scaffold/default", "layer built-in", "must be lima"},
 		},
 		"builder is lima": {
 			func(tree fstest.MapFS) { tree[builderDir+resourcedir.ConfigJson] = file(`{"type":"lima"}`) },
-			[]string{"machine builder/default: config.json in layer built-in", "not bootc"},
+			[]string{"machine profile builder/default: config.json in layer built-in", "not bootc"},
 		},
 		"missing unit of the scaffold": {
 			func(tree fstest.MapFS) {
 				tree[scaffoldDir+resourcedir.ConfigJson] = file(`{"type":"lima","units":["none/v"]}`)
 			},
-			[]string{"machine scaffold/default: config.json in layer built-in", "none/v"},
+			[]string{"machine profile scaffold/default: config.json in layer built-in", "none/v"},
 		},
 		"missing unit of the builder": {
 			func(tree fstest.MapFS) {
 				tree[builderDir+resourcedir.ConfigJson] = file(`{"type":"bootc","units":["none/v"]}`)
 			},
-			[]string{"machine builder/default: config.json in layer built-in", "none/v"},
+			[]string{"machine profile builder/default: config.json in layer built-in", "none/v"},
 		},
 		"unit in the builder's own tree": {
 			func(tree fstest.MapFS) { tree[builderDir+"unit/x"] = file("") },
-			[]string{"machine builder/default in layer built-in", "must not hold unit"},
+			[]string{"machine profile builder/default in layer built-in", "must not hold unit"},
 		},
 	} {
 		t.Run(name, func(t *testing.T) {

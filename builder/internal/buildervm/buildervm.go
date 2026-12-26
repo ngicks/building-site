@@ -28,7 +28,7 @@ import (
 )
 
 // The machine definition the builder VM boots from is
-// machine/<MachineName>/<MachineVariant>.
+// machine/profile/<MachineName>/<MachineVariant>.
 const (
 	MachineName    = "builder"
 	MachineVariant = "default"
@@ -104,7 +104,7 @@ func instanceName(arch artifact.Arch) string {
 
 type UpOption struct {
 	Arch    artifact.Arch
-	Machine resourcedir.Machine
+	Machine resourcedir.MachineProfile
 	// Base is the base disk, and BaseHash the input hash it was made from.
 	Base     string
 	BaseHash string

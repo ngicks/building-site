@@ -264,7 +264,7 @@ func TestOpenTwoDirLayers(t *testing.T) {
 	builtin := fstest.MapFS{
 		"artifact/ps/v/config.json": file("builtin"),
 		"artifact/ps/v/overlay/etc": file("builtin"),
-		"unit/u/v/etc/x":            file("builtin"),
+		"machine/unit/u/v/etc/x":    file("builtin"),
 	}
 	low := t.TempDir()
 	high := t.TempDir()
@@ -289,7 +289,7 @@ func TestOpenTwoDirLayers(t *testing.T) {
 	}
 	assertFiles(t, ps.Fs(), map[string]string{"config.json": "high", "overlay/x": "high"})
 
-	units, err := r.Unit()
+	units, err := r.MachineUnit()
 	if err != nil {
 		t.Fatal(err)
 	}

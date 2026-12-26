@@ -44,10 +44,12 @@ func validElem(s string) bool {
 	return fs.ValidPath(s) && s != "." && !strings.Contains(s, "/")
 }
 
-// definition is one resolved <name>/<variant> of a category. [Artifact],
-// [Machine] and [Unit] wrap it.
+// definition is one resolved <name>/<variant> of a category. The exported
+// definition types wrap it.
 type definition struct {
-	ref Ref
+	// kind names the category in messages, e.g. "machine profile".
+	kind string
+	ref  Ref
 	// from is the definition's own FromFile, if hasFrom.
 	from    Ref
 	hasFrom bool
@@ -72,8 +74,8 @@ func (def definition) layer() string { return def.chain[0].layer }
 
 // fileErr wraps err of the notable file name with the definition and the layer
 // that provides name in the resolved tree.
-func (def definition) fileErr(kind, name string, err error) error {
-	return fmt.Errorf("%s %s: %s in layer %s: %w", kind, def.ref, name, def.layerOf(name), err)
+func (def definition) fileErr(name string, err error) error {
+	return fmt.Errorf("%s %s: %s in layer %s: %w", def.kind, def.ref, name, def.layerOf(name), err)
 }
 
 // layerOf names the layer whose dir provides name in the resolved tree, or
@@ -92,25 +94,34 @@ func (def definition) layerOf(name string) string {
 func (def definition) open(name string) (RawFile, error) {
 	f, err := def.fsys.Open(name)
 	if err != nil {
-		return nil, err
+		return nil, def.fileErr(name, err)
 	}
 	info, err := f.Stat()
-	if err != nil {
-		return nil, errors.Join(err, f.Close())
+	if err == nil && !info.Mode().IsRegular() {
+		err = errors.New("not a regular file")
 	}
-	if !info.Mode().IsRegular() {
-		return nil, errors.Join(fmt.Errorf("%s is not a regular file", name), f.Close())
+	if err != nil {
+		return nil, def.fileErr(name, errors.Join(err, f.Close()))
 	}
 	return f, nil
 }
 
-func (def definition) read(name string) ([]byte, error) {
+// parseFile reads the regular file name of def and parses it.
+func parseFile[T any](def definition, name string, parse func([]byte) (T, error)) (T, error) {
+	var zero T
 	f, err := def.open(name)
 	if err != nil {
-		return nil, err
+		return zero, err
 	}
 	b, err := io.ReadAll(f)
-	return b, errors.Join(err, f.Close())
+	if err := errors.Join(err, f.Close()); err != nil {
+		return zero, def.fileErr(name, err)
+	}
+	v, err := parse(b)
+	if err != nil {
+		return zero, def.fileErr(name, err)
+	}
+	return v, nil
 }
 
 // top returns the highest-precedence layer that has ref as a non-empty
@@ -119,19 +130,11 @@ func (def definition) read(name string) ([]byte, error) {
 // An empty directory shadows nothing, so a layer can hold a placeholder dir
 // without hiding lower layers. A non-directory at ref is an error: skipping it
 // would silently resurrect a lower layer's tree that the user evidently meant
-// to replace. A non-directory at ref.Name is an error too, and checking it
-// first keeps an OS-backed layer from reporting ENOTDIR for ref.
+// to replace. A non-directory at ref.Name is an error too.
 func top(layers []vroot.Fs[vroot.File], ref Ref) (vroot.Fs[vroot.File], error) {
 	p := ref.String()
 	for _, l := range slices.Backward(layers) {
-		ok, err := isDir(l, ref.Name)
-		if err != nil {
-			return nil, err
-		}
-		if !ok {
-			continue
-		}
-		ok, err = isDir(l, p)
+		ok, err := isDir(l, p)
 		if err != nil {
 			return nil, err
 		}
@@ -150,17 +153,27 @@ func top(layers []vroot.Fs[vroot.File], ref Ref) (vroot.Fs[vroot.File], error) {
 }
 
 // isDir reports whether l has p as a directory. A missing p is false. A
-// non-directory at p is an error naming the layer.
+// non-directory at p or at a parent of p is an error naming the layer.
+//
+// It checks the parents first, since layers disagree on a path below a plain
+// file: an OS-backed one reports ENOTDIR and an fs.FS may report
+// fs.ErrNotExist.
 func isDir(l vroot.Fs[vroot.File], p string) (bool, error) {
-	info, err := l.Stat(p)
-	if err != nil {
-		if errors.Is(err, fs.ErrNotExist) {
-			return false, nil
+	for i := range len(p) + 1 {
+		if i < len(p) && p[i] != '/' {
+			continue
 		}
-		return false, fmt.Errorf("resolving %s in layer %s: %w", p, l.Name(), err)
-	}
-	if !info.IsDir() {
-		return false, fmt.Errorf("resolving %s: layer %s has it as a non-directory", p, l.Name())
+		prefix := p[:i]
+		info, err := l.Stat(prefix)
+		if err != nil {
+			if errors.Is(err, fs.ErrNotExist) {
+				return false, nil
+			}
+			return false, fmt.Errorf("resolving %s in layer %s: %w", prefix, l.Name(), err)
+		}
+		if !info.IsDir() {
+			return false, fmt.Errorf("resolving %s: layer %s has it as a non-directory", prefix, l.Name())
+		}
 	}
 	return true, nil
 }

@@ -67,17 +67,17 @@ func TestMaterializeKeepsReadOnlySourcesWritable(t *testing.T) {
 
 func TestMaterializeCopiesResolvedTree(t *testing.T) {
 	rd, err := resourcedir.Open(fstest.MapFS{
-		"machine/m/base/config.json":  {Data: []byte(`{"type":"lima"}`)},
-		"machine/m/base/lima.yaml":    {Data: []byte("base: ./common.yaml\n")},
-		"machine/m/base/common.yaml":  {Data: []byte("vmType: qemu\n")},
-		"machine/m/child/from":        {Data: []byte("m/base\n")},
-		"machine/m/child/common.yaml": {Data: []byte("vmType: vz\n")},
+		"machine/profile/m/base/config.json":  {Data: []byte(`{"type":"lima"}`)},
+		"machine/profile/m/base/lima.yaml":    {Data: []byte("base: ./common.yaml\n")},
+		"machine/profile/m/base/common.yaml":  {Data: []byte("vmType: qemu\n")},
+		"machine/profile/m/child/from":        {Data: []byte("m/base\n")},
+		"machine/profile/m/child/common.yaml": {Data: []byte("vmType: vz\n")},
 	}, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _ = rd.Close() })
-	machines, err := rd.Machine()
+	machines, err := rd.MachineProfile()
 	if err != nil {
 		t.Fatal(err)
 	}

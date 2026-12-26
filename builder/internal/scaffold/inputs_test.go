@@ -32,12 +32,12 @@ func TestBuildContextLayout(t *testing.T) {
 	tree := testResources()
 	tree[builderDir+resourcedir.ConfigJson] = file(config)
 	tree[builderDir+"rootfs/etc/x"] = file("rootfs")
-	tree["unit/podman/rootful/from"] = file("podman/base")
-	tree["unit/podman/rootful/etc/a"] = file("rootful a")
-	tree["unit/podman/base/etc/a"] = file("base a")
-	tree["unit/podman/base/etc/b"] = file("base b")
-	tree["unit/motd/v1/etc/motd"] = file("motd")
-	tree["unit/other/v1/etc/other"] = file("not listed")
+	tree["machine/unit/podman/rootful/from"] = file("podman/base")
+	tree["machine/unit/podman/rootful/etc/a"] = file("rootful a")
+	tree["machine/unit/podman/base/etc/a"] = file("base a")
+	tree["machine/unit/podman/base/etc/b"] = file("base b")
+	tree["machine/unit/motd/v1/etc/motd"] = file("motd")
+	tree["machine/unit/other/v1/etc/other"] = file("not listed")
 
 	got := tarOf(t, testInputs(t, tree).context).files()
 	want := map[string]string{
@@ -85,7 +85,7 @@ func TestWriteTarMetadata(t *testing.T) {
 	}
 	tree := testResources()
 	// The built-in layer has no modes of its own.
-	tree["unit/u/v/opt/builtin"] = &fstest.MapFile{Mode: 0o444}
+	tree["machine/unit/u/v/opt/builtin"] = &fstest.MapFile{Mode: 0o444}
 
 	type entry struct {
 		name string
@@ -119,17 +119,17 @@ func TestHashCoversEveryInput(t *testing.T) {
 		tree := testResources()
 		delete(tree, scaffoldDir+resourcedir.ConfigJson)
 		tree[scaffoldDir+resourcedir.FromFile] = file("scaffold/base")
-		tree["machine/scaffold/base/config.json"] = file(`{"type":"lima","units":["a/v","b/v"]}`)
-		tree["machine/scaffold/base/extra"] = file("1")
+		tree["machine/profile/scaffold/base/config.json"] = file(`{"type":"lima","units":["a/v","b/v"]}`)
+		tree["machine/profile/scaffold/base/extra"] = file("1")
 		tree[scaffoldDir+"rootfs/etc/x"] = file("1")
 		tree[builderDir+resourcedir.ConfigJson] = file(`{"type":"bootc","units":["c/v"]}`)
 		tree[builderDir+"rootfs/etc/x"] = file("1")
-		tree["unit/a/v/etc/a"] = file("1")
-		tree["unit/b/v/from"] = file("b/base")
-		tree["unit/b/base/etc/b"] = file("1")
-		tree["unit/c/v/from"] = file("c/base")
-		tree["unit/c/base/etc/c"] = file("1")
-		tree["unit/unused/v/etc/x"] = file("1")
+		tree["machine/unit/a/v/etc/a"] = file("1")
+		tree["machine/unit/b/v/from"] = file("b/base")
+		tree["machine/unit/b/base/etc/b"] = file("1")
+		tree["machine/unit/c/v/from"] = file("c/base")
+		tree["machine/unit/c/base/etc/c"] = file("1")
+		tree["machine/unit/unused/v/etc/x"] = file("1")
 		return tree
 	}
 	hash := func(tree fstest.MapFS) string { return hashOf(t, ensureOpt(t, "", tree)) }
@@ -141,13 +141,13 @@ func TestHashCoversEveryInput(t *testing.T) {
 	for _, p := range []string{
 		scaffoldDir + "lima.yaml",
 		scaffoldDir + "rootfs/etc/x",
-		"machine/scaffold/base/extra",
+		"machine/profile/scaffold/base/extra",
 		builderDir + "Containerfile",
 		builderDir + "lima.yaml",
 		builderDir + "rootfs/etc/x",
-		"unit/a/v/etc/a",
-		"unit/b/base/etc/b",
-		"unit/c/base/etc/c",
+		"machine/unit/a/v/etc/a",
+		"machine/unit/b/base/etc/b",
+		"machine/unit/c/base/etc/c",
 	} {
 		tree := resources()
 		tree[p] = file("changed")
@@ -157,12 +157,12 @@ func TestHashCoversEveryInput(t *testing.T) {
 	}
 
 	tree := resources()
-	tree["machine/scaffold/base/config.json"] = file(`{"type":"lima","units":["b/v","a/v"]}`)
+	tree["machine/profile/scaffold/base/config.json"] = file(`{"type":"lima","units":["b/v","a/v"]}`)
 	if hash(tree) == base {
 		t.Error("a new unit order left the hash unchanged")
 	}
 	tree = resources()
-	tree["unit/unused/v/etc/x"] = file("changed")
+	tree["machine/unit/unused/v/etc/x"] = file("changed")
 	if hash(tree) != base {
 		t.Error("an edit to a unit no machine lists changed the hash")
 	}

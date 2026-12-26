@@ -40,13 +40,13 @@ type tree struct {
 // resolveInputs reads everything from the definitions that a base disk needs,
 // so a broken definition fails before any slow VM work. machine boots the
 // scaffold VM, and builder defines the image.
-func resolveInputs(machine, builder resourcedir.Machine) (inputs, error) {
+func resolveInputs(machine, builder resourcedir.MachineProfile) (inputs, error) {
 	cfg, err := machine.ConfigJson()
 	if err != nil {
 		return inputs{}, err
 	}
 	if _, ok := cfg.Value().(configjson.LimaMachine); !ok {
-		return inputs{}, fmt.Errorf("machine %s in layer %s: the scaffold VM needs a stock image, so type must be lima, not %T",
+		return inputs{}, fmt.Errorf("machine profile %s in layer %s: the scaffold VM needs a stock image, so type must be lima, not %T",
 			machine.Ref(), machine.Layer(), cfg.Value())
 	}
 	for _, open := range []func() (resourcedir.RawFile, error){
@@ -83,7 +83,7 @@ func resolveInputs(machine, builder resourcedir.Machine) (inputs, error) {
 
 // rootfsTrees returns what a lima machine lays over its root: its units in
 // the listed order, then its own rootfs dir.
-func rootfsTrees(m resourcedir.Machine) ([]tree, error) {
+func rootfsTrees(m resourcedir.MachineProfile) ([]tree, error) {
 	units, err := m.Units()
 	if err != nil {
 		return nil, err
@@ -103,21 +103,22 @@ func rootfsTrees(m resourcedir.Machine) ([]tree, error) {
 }
 
 // buildContext returns the build context of a bootc machine's image: the
-// machine's tree at the root and its units below resourcedir.MachineUnitDir.
-func buildContext(m resourcedir.Machine) ([]tree, error) {
+// machine's tree at the root and its units below
+// resourcedir.MachineContextUnitDir.
+func buildContext(m resourcedir.MachineProfile) ([]tree, error) {
 	units, err := m.Units()
 	if err != nil {
 		return nil, err
 	}
-	if _, err := fs.Lstat(m.Fs(), resourcedir.MachineUnitDir); err == nil {
-		return nil, fmt.Errorf("machine %s in layer %s: its own tree must not hold %s, where the build context has the units",
-			m.Ref(), m.Layer(), resourcedir.MachineUnitDir)
+	if _, err := fs.Lstat(m.Fs(), resourcedir.MachineContextUnitDir); err == nil {
+		return nil, fmt.Errorf("machine profile %s in layer %s: its own tree must not hold %s, where the build context has the units",
+			m.Ref(), m.Layer(), resourcedir.MachineContextUnitDir)
 	} else if !errors.Is(err, fs.ErrNotExist) {
 		return nil, err
 	}
 	trees := []tree{{fsys: m.Fs()}}
 	for _, u := range units {
-		trees = append(trees, tree{dir: path.Join(resourcedir.MachineUnitDir, u.Ref().String()), fsys: u.Fs()})
+		trees = append(trees, tree{dir: path.Join(resourcedir.MachineContextUnitDir, u.Ref().String()), fsys: u.Fs()})
 	}
 	return trees, nil
 }

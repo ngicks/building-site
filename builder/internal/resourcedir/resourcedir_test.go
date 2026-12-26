@@ -3,6 +3,7 @@ package resourcedir
 import (
 	"io"
 	"slices"
+	"strings"
 	"testing"
 	"testing/fstest"
 
@@ -51,8 +52,8 @@ func closeOnCleanup(t *testing.T, c io.Closer) {
 
 func TestCategoryOpensEveryLayerThatHasIt(t *testing.T) {
 	r := newResourceDir(
-		layer("low", "artifact/a/v/config.json", "machine/m/x"),
-		layer("mid", "machine/m/y"),
+		layer("low", "artifact/a/v/config.json", "machine/profile/m/x"),
+		layer("mid", "machine/profile/m/y"),
 		layer("high", "artifact/b/v/config.json"),
 	)
 
@@ -66,7 +67,7 @@ func TestCategoryOpensEveryLayerThatHasIt(t *testing.T) {
 		t.Errorf("artifact layers hold %v, want %v", got, want)
 	}
 
-	machine, err := r.Machine()
+	machine, err := r.MachineProfile()
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -80,7 +81,7 @@ func TestCategoryOpensEveryLayerThatHasIt(t *testing.T) {
 func TestCategoryInNoLayerOpensEmpty(t *testing.T) {
 	r := newResourceDir(layer("low", "artifact/a/v/config.json"))
 
-	unit, err := r.Unit()
+	unit, err := r.MachineUnit()
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -90,16 +91,25 @@ func TestCategoryInNoLayerOpensEmpty(t *testing.T) {
 }
 
 func TestNonDirectoryCategoryIsAnError(t *testing.T) {
-	r := newResourceDir(
-		layer("low", "unit/u/v/etc/x", "machine/m/v/config.json"),
-		layer("high", "unit"),
-	)
-
-	if _, err := r.Unit(); err == nil {
-		t.Error("Unit() succeeded with a plain file at unit in a layer")
+	open := map[string]func(*ResourceDir) error{
+		"MachineProfile":    func(r *ResourceDir) error { _, err := r.MachineProfile(); return err },
+		"MachineUnit":       func(r *ResourceDir) error { _, err := r.MachineUnit(); return err },
+		"AutomationProfile": func(r *ResourceDir) error { _, err := r.AutomationProfile(); return err },
+		"AutomationUnit":    func(r *ResourceDir) error { _, err := r.AutomationUnit(); return err },
 	}
-	// Machines take their units from the same dirs.
-	if _, err := r.Machine(); err == nil {
-		t.Error("Machine() succeeded with a plain file at unit in a layer")
+	for file, names := range map[string][]string{
+		"machine":            {"MachineProfile", "MachineUnit"},
+		"machine/profile":    {"MachineProfile"},
+		"machine/unit":       {"MachineProfile", "MachineUnit"}, // a profile takes its units from there
+		"automation":         {"AutomationProfile", "AutomationUnit"},
+		"automation/profile": {"AutomationProfile"},
+		"automation/unit":    {"AutomationProfile", "AutomationUnit"},
+	} {
+		for _, name := range names {
+			err := open[name](newResourceDir(layer("low"), layer("high", file)))
+			if err == nil || !strings.Contains(err.Error(), "layer high") {
+				t.Errorf("%s with a plain file at %s: err = %v, want one naming layer high", name, file, err)
+			}
+		}
 	}
 }

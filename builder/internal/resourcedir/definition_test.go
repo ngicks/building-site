@@ -34,16 +34,16 @@ func mapLayer(name string, paths ...string) vroot.Fs[vroot.File] {
 	return vroot.FromIoFs(m, name)
 }
 
-func openMachine(t *testing.T, r *ResourceDir, ref string) (Machine, error) {
+func openMachine(t *testing.T, r *ResourceDir, ref string) (MachineProfile, error) {
 	t.Helper()
-	d, err := r.Machine()
+	d, err := r.MachineProfile()
 	if err != nil {
 		t.Fatal(err)
 	}
 	closeOnCleanup(t, d)
 	parsed, err := ParseRef(ref)
 	if err != nil {
-		return Machine{}, err
+		return MachineProfile{}, err
 	}
 	return d.Open(parsed)
 }
@@ -74,8 +74,8 @@ func TestParseRef(t *testing.T) {
 
 func TestMachineHighestLayerProvidesDefinitionWholesale(t *testing.T) {
 	r := newResourceDir(
-		mapLayer("low", "machine/m/v/config.json", "machine/m/v/lima.yaml", "machine/m/v/extra"),
-		mapLayer("high", "machine/m/v/config.json", "machine/m/v/lima.yaml"),
+		mapLayer("low", "machine/profile/m/v/config.json", "machine/profile/m/v/lima.yaml", "machine/profile/m/v/extra"),
+		mapLayer("high", "machine/profile/m/v/config.json", "machine/profile/m/v/lima.yaml"),
 	)
 
 	u, err := openMachine(t, r, "m/v")
@@ -98,8 +98,8 @@ func TestMachineHighestLayerProvidesDefinitionWholesale(t *testing.T) {
 
 func TestMachineSiblingVariantDoesNotHideLowerVariant(t *testing.T) {
 	r := newResourceDir(
-		mapLayer("low", "machine/jetson/r39.2.1/config.json", "machine/jetson/r39.2.1/lima.yaml"),
-		mapLayer("high", "machine/jetson/r39.2.2/config.json", "machine/jetson/r39.2.2/lima.yaml"),
+		mapLayer("low", "machine/profile/jetson/r39.2.1/config.json", "machine/profile/jetson/r39.2.1/lima.yaml"),
+		mapLayer("high", "machine/profile/jetson/r39.2.2/config.json", "machine/profile/jetson/r39.2.2/lima.yaml"),
 	)
 
 	for ref, want := range map[string]string{"jetson/r39.2.1": "low", "jetson/r39.2.2": "high"} {
@@ -115,8 +115,8 @@ func TestMachineSiblingVariantDoesNotHideLowerVariant(t *testing.T) {
 
 func TestMachineEmptyDirShadowsNothing(t *testing.T) {
 	r := newResourceDir(
-		mapLayer("low", "machine/m/v/config.json", "machine/m/v/lima.yaml"),
-		mapLayer("high", "machine/m/v/"),
+		mapLayer("low", "machine/profile/m/v/config.json", "machine/profile/m/v/lima.yaml"),
+		mapLayer("high", "machine/profile/m/v/"),
 	)
 
 	u, err := openMachine(t, r, "m/v")
@@ -130,12 +130,12 @@ func TestMachineEmptyDirShadowsNothing(t *testing.T) {
 
 func TestMachineNonDirectoryIsAnError(t *testing.T) {
 	for name, high := range map[string]string{
-		"variant": "machine/m/v",
-		"name":    "machine/m",
+		"variant": "machine/profile/m/v",
+		"name":    "machine/profile/m",
 	} {
 		t.Run(name, func(t *testing.T) {
 			r := newResourceDir(
-				mapLayer("low", "machine/m/v/config.json"),
+				mapLayer("low", "machine/profile/m/v/config.json"),
 				mapLayer("high", high),
 			)
 			_, err := openMachine(t, r, "m/v")
@@ -148,8 +148,8 @@ func TestMachineNonDirectoryIsAnError(t *testing.T) {
 
 func TestMachineDirWithoutConfigShadows(t *testing.T) {
 	r := newResourceDir(
-		mapLayer("low", "machine/m/v/config.json"),
-		mapLayer("high", "machine/m/v/README"),
+		mapLayer("low", "machine/profile/m/v/config.json"),
+		mapLayer("high", "machine/profile/m/v/README"),
 	)
 
 	_, err := openMachine(t, r, "m/v")
@@ -159,7 +159,7 @@ func TestMachineDirWithoutConfigShadows(t *testing.T) {
 }
 
 func TestMachineMissingIsNotExist(t *testing.T) {
-	r := newResourceDir(mapLayer("low", "machine/a/v/config.json", "machine/empty/v/", "machine/b/x/config.json"))
+	r := newResourceDir(mapLayer("low", "machine/profile/a/v/config.json", "machine/profile/empty/v/", "machine/profile/b/x/config.json"))
 
 	for _, ref := range []string{"none/v", "empty/v", "a/w", "b/v"} {
 		if _, err := openMachine(t, r, ref); !errors.Is(err, fs.ErrNotExist) {
@@ -169,8 +169,8 @@ func TestMachineMissingIsNotExist(t *testing.T) {
 }
 
 func TestMachineInvalidRef(t *testing.T) {
-	r := newResourceDir(mapLayer("low", "machine/a/b/config.json"))
-	d, err := r.Machine()
+	r := newResourceDir(mapLayer("low", "machine/profile/a/b/config.json"))
+	d, err := r.MachineProfile()
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -185,14 +185,14 @@ func TestMachineInvalidRef(t *testing.T) {
 
 func TestOpenLayersDirsOverBuiltin(t *testing.T) {
 	builtin := fstest.MapFS{
-		"machine/m/v/config.json": &fstest.MapFile{Data: []byte(limaConfig)},
-		"machine/m/v/lima.yaml":   &fstest.MapFile{Data: []byte("builtin")},
-		"machine/n/v/config.json": &fstest.MapFile{Data: []byte(limaConfig)},
-		"machine/n/v/lima.yaml":   &fstest.MapFile{Data: []byte("builtin")},
+		"machine/profile/m/v/config.json": &fstest.MapFile{Data: []byte(limaConfig)},
+		"machine/profile/m/v/lima.yaml":   &fstest.MapFile{Data: []byte("builtin")},
+		"machine/profile/n/v/config.json": &fstest.MapFile{Data: []byte(limaConfig)},
+		"machine/profile/n/v/lima.yaml":   &fstest.MapFile{Data: []byte("builtin")},
 	}
 	dir := t.TempDir()
-	writeFile(t, filepath.Join(dir, "machine", "m", "v", "config.json"), limaConfig)
-	writeFile(t, filepath.Join(dir, "machine", "m", "v", "lima.yaml"), "dir")
+	writeFile(t, filepath.Join(dir, "machine", "profile", "m", "v", "config.json"), limaConfig)
+	writeFile(t, filepath.Join(dir, "machine", "profile", "m", "v", "lima.yaml"), "dir")
 
 	r, err := Open(builtin, []string{dir})
 	if err != nil {

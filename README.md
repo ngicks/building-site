@@ -40,7 +40,7 @@ builder/                 module github.com/ngicks/building-site/builder
   internal/build/          generic build engine and runners
   internal/scaffold/       creates the builder VM's base disk
   internal/buildervm/      creates, starts and stops the builder VMs
-  internal/resourcedir/    typed resource tree: layers, from inheritance, units
+  internal/resourcedir/    typed resource tree: layers, from inheritance, profiles, units
     configjson/            config.json model and validation
   internal/commwrap/limactl/  limactl wrapper and VM sizing
   internal/commwrap/qemuimg/  qemu-img wrapper
@@ -189,29 +189,30 @@ Built artifacts live under `${XDG_CACHE_HOME:-$HOME/.cache}/ngicks/building-site
 
 ```
 builder/resource/
-  artifact/<name>/<variant>/  artifact definitions
+  artifact/<name>/<variant>/            artifact definitions
     podman-static/v6.1.2/
       config.json
       lima.yaml
       build.sh
-  machine/<name>/<variant>/   machine definitions
-    scaffold/default/         VM that bootstrap turns into the base disk
+  machine/profile/<name>/<variant>/     machine definitions
+    scaffold/default/                   VM that bootstrap turns into the base disk
       config.json
       lima.yaml
-    builder/default/          long-lived builder VM
+    builder/default/                    long-lived builder VM
       config.json
       Containerfile
       lima.yaml
       rootfs/
-  unit/<name>/<variant>/      file trees that machines share (none built in)
-  automation/                 automation steps (empty)
+  machine/unit/<name>/<variant>/        file trees that machines share (none built in)
+  automation/profile/<name>/<variant>/  automation definitions (none built in)
+  automation/unit/<name>/<variant>/     ansible roles that automations share (none built in)
 ```
 
 Layers resolve as described in [Resource layers](#resource-layers). A layer that adds `artifact/foo/v2/` leaves a lower layer's `artifact/foo/v1/` visible. A layer whose `artifact/foo/v1/` holds neither `config.json` nor `from` hides `foo/v1`, and `build foo/v1` reports that such a directory shadows it. A replacing layer must provide every file its resolved tree needs, or inherit them through `from`.
 
 ### Machines
 
-A machine's `config.json` declares its kind in `type`:
+A machine is the directory `machine/profile/<name>/<variant>/`. Its `config.json` declares its kind in `type`:
 
 - `lima`: a stock cloud image that Lima boots from the machine's Lima YAML.
 - `bootc`: a bootc image built from the machine's `Containerfile`. Lima boots the result from the machine's Lima YAML.
@@ -229,14 +230,14 @@ A machine's `config.json` declares its kind in `type`:
 | --- | --- | --- |
 | `type` | all | `lima` or `bootc`. Required. |
 | `profile` | all | Lima YAML in the machine's resolved tree. Defaults to `lima.yaml`. |
-| `units` | all | Units of the machine as `<name>/<variant>`, in order. |
+| `units` | all | Machine units as `<name>/<variant>`, in order. |
 | `containerfile` | `bootc` | Image definition in the machine's resolved tree. Defaults to `Containerfile`. |
 
 Unknown members are logged as warnings.
 
 #### Units and rootfs
 
-A unit is the directory `unit/<name>/<variant>/`. Its tree stands for `/` of a machine: `unit/foo/default/etc/foo.conf` becomes `/etc/foo.conf`. A unit has no `config.json`. Any non-empty directory is a unit. It may inherit another unit through `from`. The top-level `from` file never reaches a machine.
+A machine unit is the directory `machine/unit/<name>/<variant>/`. Its tree stands for `/` of a machine: `machine/unit/foo/default/etc/foo.conf` becomes `/etc/foo.conf`. A machine unit has no `config.json`. Any non-empty directory is a machine unit. It may inherit another unit through `from`. The top-level `from` file never reaches a machine.
 
 A machine may hold a directory `rootfs/` with its own files for `/`.
 
@@ -252,11 +253,49 @@ COPY rootfs/ /
 
 Copied files belong to root and keep the modes they have in the layer. Their modification time is 1970-01-01. For a `lima` machine, a directory that exists in the guest keeps its mode, and the copied paths get the SELinux labels of the guest's policy. The built-in layer is embedded in the binary, which drops file modes: its files are 0644 and its directories 0755. Set an exec bit on a built-in file in the `Containerfile`, e.g. with `COPY --chmod`.
 
+### Automations
+
+An automation combines small ansible roles. The resource tree models automations, but no command runs them yet. Nothing links a machine to an automation.
+
+An automation is the directory `automation/profile/<name>/<variant>/`. Its `config.json` lists automation units and sets their vars. `type` must be `ansible`:
+
+```json
+{
+  "type": "ansible",
+  "units": [
+    { "unit": "hostid/default", "vars": { "hostid": "00bab10c" } },
+    { "unit": "user-password/default", "vars": { "user": "root" } }
+  ]
+}
+```
+
+The units apply in the listed order. A unit may appear more than once.
+
+An automation unit is the directory `automation/unit/<name>/<variant>/`. The directory is an ansible role with a `config.json` next to `tasks/main.yml`. `config.json` declares the vars of the role. `type` must be `ansible-role`:
+
+```json
+{
+  "type": "ansible-role",
+  "vars": [
+    { "name": "user", "required": true },
+    { "name": "password", "required": true, "secret": true }
+  ]
+}
+```
+
+| Field of a var | Meaning |
+| --- | --- |
+| `name` | Name of the var. Required and unique in the unit. |
+| `required` | The var needs a value. |
+| `secret` | The var takes its value only at run time. An automation must not set it. |
+
+An automation is invalid when it lists a missing unit, sets a var that the unit does not declare, sets a secret var, or leaves out a required var that is not secret. Unknown members are logged as warnings.
+
 ### Inheritance through from
 
-An artifact, machine or unit dir may hold a file named `from`. It holds one line `<name>/<variant>` of the same category, e.g. `podman-static/v6.1.2`. Surrounding whitespace is ignored. The resolved tree is the dir itself laid over the resolved tree of the definition `from` names. A file of the child hides the file at the same path of the parent. File contents never merge. The parent resolves through the layers by the same rule, so the parent may live in any layer. Chains are allowed.
+An artifact, a profile or a unit may hold a file named `from`. It holds one line `<name>/<variant>` of the same category, e.g. `podman-static/v6.1.2`. Surrounding whitespace is ignored. The resolved tree is the dir itself laid over the resolved tree of the definition `from` names. A file of the child hides the file at the same path of the parent. File contents never merge. The parent resolves through the layers by the same rule, so the parent may live in any layer. Chains are allowed.
 
-An artifact or machine dir with `from` may omit `config.json` and inherit it. A cycle, a malformed `from` or a missing parent is an error that names the `from` file and its layer.
+A directory with `from` may omit `config.json` and inherit it. A cycle, a malformed `from` or a missing parent is an error that names the `from` file and its layer.
 
 A variant that changes only the Lima profile of the built-in podman-static looks like this in a `--resource-dir` layer:
 
@@ -339,9 +378,9 @@ The handler extracts into a staging directory next to the destination and moves 
 
 Both CLIs take the repeatable `--resource-dir <dir>` flag. Each layer uses the same structure as the module's `resource/` tree. A later flag takes precedence over an earlier one, and every flag takes precedence over the built-in layer. No default location or environment variable adds layers.
 
-Layers resolve per definition. A definition of `artifact/`, `machine/` and `unit/` is the directory `<name>/<variant>/` under the category directory. A definition of `kind/` is the directory `<name>/`.
+Layers resolve per definition. A definition of `artifact/`, `machine/profile/`, `machine/unit/`, `automation/profile/` and `automation/unit/` is the directory `<name>/<variant>/` under the category directory. A definition of `kind/` is the directory `<name>/`.
 
 - The highest-precedence layer that has a definition as a non-empty directory provides it wholesale. Lower layers contribute nothing to it, whether or not the providing directory holds `config.json` or `kind.yaml`. Only `from` merges files. It merges the trees of two definitions, which may come from different layers.
 - An empty directory shadows nothing.
-- A non-directory at a definition's path is an error. For `artifact/`, `machine/` and `unit/`, a non-directory at `<name>` is an error too.
+- A non-directory at a definition's path is an error. In the builder, a non-directory at `<name>` or at the category directory is an error too.
 - The category directory itself shadows nothing, so a layer may add new names.

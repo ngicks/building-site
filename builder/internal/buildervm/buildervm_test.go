@@ -119,18 +119,18 @@ func newTestMachine(vm *fakeVm) *Machine {
 
 func upOpt(t *testing.T, dir string) UpOption {
 	t.Helper()
-	unit := "machine/" + MachineRef().String() + "/"
+	unit := "machine/profile/" + MachineRef().String() + "/"
 	rd, err := resourcedir.Open(fstest.MapFS{
 		unit + resourcedir.ConfigJson: &fstest.MapFile{Data: []byte(`{"type":"bootc","profile":"vm.yaml","units":["u/v"]}`)},
 		unit + "vm.yaml":              &fstest.MapFile{Data: []byte("vmType: qemu\n")},
 		unit + "rootfs/etc/x":         &fstest.MapFile{},
-		"unit/u/v/etc/y":              &fstest.MapFile{},
+		"machine/unit/u/v/etc/y":      &fstest.MapFile{},
 	}, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _ = rd.Close() })
-	machines, err := rd.Machine()
+	machines, err := rd.MachineProfile()
 	if err != nil {
 		t.Fatal(err)
 	}

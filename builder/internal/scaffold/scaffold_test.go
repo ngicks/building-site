@@ -280,11 +280,11 @@ func TestRunCopiesUnitsAndRootfsOnceAfterCreate(t *testing.T) {
 	tree := testResources()
 	tree[scaffoldDir+resourcedir.ConfigJson] = file(`{"type":"lima","units":["b/v","a/v"]}`)
 	tree[scaffoldDir+"rootfs/etc/all"] = file("rootfs")
-	tree["unit/a/v/etc/all"] = file("a")
-	tree["unit/a/v/etc/units"] = file("a")
-	tree["unit/b/v/etc/all"] = file("b")
-	tree["unit/b/v/etc/units"] = file("b")
-	tree["unit/b/v/etc/b"] = file("b")
+	tree["machine/unit/a/v/etc/all"] = file("a")
+	tree["machine/unit/a/v/etc/units"] = file("a")
+	tree["machine/unit/b/v/etc/all"] = file("b")
+	tree["machine/unit/b/v/etc/units"] = file("b")
+	tree["machine/unit/b/v/etc/b"] = file("b")
 	vm := &fakeVm{disk: "/d"}
 
 	if err := newTestScaffolder(vm, &fakeImg{}).run(t.Context(), artifact.Amd64, testInputs(t, tree),
@@ -314,7 +314,7 @@ func TestRunDoesNotCopyBootcMachine(t *testing.T) {
 	tree := testResources()
 	tree[builderDir+resourcedir.ConfigJson] = file(`{"type":"bootc","units":["a/v"]}`)
 	tree[builderDir+"rootfs/etc/x"] = file("")
-	tree["unit/a/v/etc/a"] = file("")
+	tree["machine/unit/a/v/etc/a"] = file("")
 	vm := &fakeVm{disk: "/d"}
 
 	if err := newTestScaffolder(vm, &fakeImg{}).run(t.Context(), artifact.Amd64, testInputs(t, tree),

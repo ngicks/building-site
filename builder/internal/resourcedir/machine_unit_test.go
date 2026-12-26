@@ -13,9 +13,9 @@ import (
 	"github.com/ngicks/go-fsys-helper/vroot"
 )
 
-func openUnit(t *testing.T, r *ResourceDir, ref Ref) (Unit, error) {
+func openUnit(t *testing.T, r *ResourceDir, ref Ref) (MachineUnit, error) {
 	t.Helper()
-	d, err := r.Unit()
+	d, err := r.MachineUnit()
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -25,8 +25,8 @@ func openUnit(t *testing.T, r *ResourceDir, ref Ref) (Unit, error) {
 
 func TestUnitIsAnyNonEmptyDir(t *testing.T) {
 	r := newResourceDir(
-		mapLayer("low", "unit/u/v/etc/a", "unit/u/v/etc/b", "unit/u/w/etc/a", "unit/empty/v/"),
-		mapLayer("high", "unit/u/v/etc/a", "unit/u/w/"),
+		mapLayer("low", "machine/unit/u/v/etc/a", "machine/unit/u/v/etc/b", "machine/unit/u/w/etc/a", "machine/unit/empty/v/"),
+		mapLayer("high", "machine/unit/u/v/etc/a", "machine/unit/u/w/"),
 	)
 
 	// The highest layer provides the unit wholesale, and an empty dir shadows
@@ -51,17 +51,17 @@ func TestUnitIsAnyNonEmptyDir(t *testing.T) {
 func TestUnitInheritsAndLeavesFromOut(t *testing.T) {
 	r := newResourceDir(
 		vroot.FromIoFs(fstest.MapFS{
-			"unit/u/base/etc/a": file("base a"),
-			"unit/u/base/etc/b": file("base b"),
+			"machine/unit/u/base/etc/a": file("base a"),
+			"machine/unit/u/base/etc/b": file("base b"),
 		}, "low"),
 		vroot.FromIoFs(fstest.MapFS{
-			"unit/u/mid/from":      file("u/base\n"),
-			"unit/u/mid/etc/b":     file("mid b"),
-			"unit/u/top/from":      file("u/mid\n"),
-			"unit/u/top/opt/from":  file("a file of the unit"),
-			"unit/u/onlyfrom/from": file("u/base"),
-			"unit/u/loop/from":     file("u/loop"),
-			"unit/u/missing/from":  file("u/none"),
+			"machine/unit/u/mid/from":      file("u/base\n"),
+			"machine/unit/u/mid/etc/b":     file("mid b"),
+			"machine/unit/u/top/from":      file("u/mid\n"),
+			"machine/unit/u/top/opt/from":  file("a file of the unit"),
+			"machine/unit/u/onlyfrom/from": file("u/base"),
+			"machine/unit/u/loop/from":     file("u/loop"),
+			"machine/unit/u/missing/from":  file("u/none"),
 		}, "high"),
 	)
 
@@ -81,7 +81,7 @@ func TestUnitInheritsAndLeavesFromOut(t *testing.T) {
 	}
 	for _, variant := range []string{"loop", "missing"} {
 		_, err := openUnit(t, r, Ref{"u", variant})
-		if err == nil || !strings.Contains(err.Error(), "unit u/"+variant+": from in layer high") {
+		if err == nil || !strings.Contains(err.Error(), "machine unit u/"+variant+": from in layer high") {
 			t.Errorf("%s: err = %v, want it to name the from file and its layer", variant, err)
 		}
 	}
@@ -91,7 +91,7 @@ func TestUnitInheritsAndLeavesFromOut(t *testing.T) {
 // has either.
 func TestUnitKeepsModesAndSymlinks(t *testing.T) {
 	dir := t.TempDir()
-	base := filepath.Join(dir, "unit", "u", "base")
+	base := filepath.Join(dir, "machine", "unit", "u", "base")
 	writeFile(t, filepath.Join(base, "usr", "bin", "tool"), "x")
 	if err := os.Chmod(filepath.Join(base, "usr", "bin", "tool"), 0o750); err != nil {
 		t.Fatal(err)
@@ -100,7 +100,7 @@ func TestUnitKeepsModesAndSymlinks(t *testing.T) {
 	if err := os.Symlink(target, filepath.Join(base, "usr", "x.service")); err != nil {
 		t.Fatal(err)
 	}
-	writeFile(t, filepath.Join(dir, "unit", "u", "child", "from"), "u/base")
+	writeFile(t, filepath.Join(dir, "machine", "unit", "u", "child", "from"), "u/base")
 	r, err := Open(fstest.MapFS{}, []string{dir})
 	if err != nil {
 		t.Fatal(err)
@@ -126,11 +126,11 @@ func TestMachineUnits(t *testing.T) {
 		t.Run(typ, func(t *testing.T) {
 			r := newResourceDir(
 				vroot.FromIoFs(fstest.MapFS{
-					"machine/m/v/config.json": file(`{"type":"` + typ + `","units":["b/v","a/v"]}`),
-					"unit/a/v/etc/a":          file("a"),
-					"unit/b/v/etc/b":          file("low"),
+					"machine/profile/m/v/config.json": file(`{"type":"` + typ + `","units":["b/v","a/v"]}`),
+					"machine/unit/a/v/etc/a":          file("a"),
+					"machine/unit/b/v/etc/b":          file("low"),
 				}, "low"),
-				vroot.FromIoFs(fstest.MapFS{"unit/b/v/etc/b": file("high")}, "high"),
+				vroot.FromIoFs(fstest.MapFS{"machine/unit/b/v/etc/b": file("high")}, "high"),
 			)
 			m, err := openMachine(t, r, "m/v")
 			if err != nil {
@@ -166,9 +166,9 @@ func TestMachineUnitsErrorsNameTheConfig(t *testing.T) {
 			// layer.
 			r := newResourceDir(
 				vroot.FromIoFs(fstest.MapFS{
-					"machine/m/base/config.json": file(`{"type":"lima","units":["` + tc.unit + `"]}`),
+					"machine/profile/m/base/config.json": file(`{"type":"lima","units":["` + tc.unit + `"]}`),
 				}, "low"),
-				vroot.FromIoFs(fstest.MapFS{"machine/m/v/from": file("m/base")}, "high"),
+				vroot.FromIoFs(fstest.MapFS{"machine/profile/m/v/from": file("m/base")}, "high"),
 			)
 			m, err := openMachine(t, r, "m/v")
 			if err != nil {
@@ -176,7 +176,7 @@ func TestMachineUnitsErrorsNameTheConfig(t *testing.T) {
 			}
 
 			_, err = m.Units()
-			if err == nil || !strings.Contains(err.Error(), "machine m/v: config.json in layer low") ||
+			if err == nil || !strings.Contains(err.Error(), "machine profile m/v: config.json in layer low") ||
 				!strings.Contains(err.Error(), tc.unit) {
 				t.Errorf("err = %v, want it to name config.json, layer low and %s", err, tc.unit)
 			}
@@ -189,15 +189,15 @@ func TestMachineUnitsErrorsNameTheConfig(t *testing.T) {
 
 func TestMachineRootfs(t *testing.T) {
 	r := newResourceDir(vroot.FromIoFs(fstest.MapFS{
-		"machine/m/base/config.json":   file(limaConfig),
-		"machine/m/base/rootfs/etc/a":  file("base a"),
-		"machine/m/base/rootfs/etc/b":  file("base b"),
-		"machine/m/child/from":         file("m/base"),
-		"machine/m/child/rootfs/from":  file("a file of the rootfs"),
-		"machine/m/child/rootfs/etc/b": file("child b"),
-		"machine/m/none/config.json":   file(limaConfig),
-		"machine/m/file/config.json":   file(limaConfig),
-		"machine/m/file/rootfs":        file(""),
+		"machine/profile/m/base/config.json":   file(limaConfig),
+		"machine/profile/m/base/rootfs/etc/a":  file("base a"),
+		"machine/profile/m/base/rootfs/etc/b":  file("base b"),
+		"machine/profile/m/child/from":         file("m/base"),
+		"machine/profile/m/child/rootfs/from":  file("a file of the rootfs"),
+		"machine/profile/m/child/rootfs/etc/b": file("child b"),
+		"machine/profile/m/none/config.json":   file(limaConfig),
+		"machine/profile/m/file/config.json":   file(limaConfig),
+		"machine/profile/m/file/rootfs":        file(""),
 	}, "test"))
 
 	m, err := openMachine(t, r, "m/child")
@@ -226,12 +226,12 @@ func TestMachineRootfs(t *testing.T) {
 
 func TestMachineContainerfile(t *testing.T) {
 	r := newResourceDir(vroot.FromIoFs(fstest.MapFS{
-		"machine/m/default/config.json":   file(`{"type":"bootc"}`),
-		"machine/m/default/Containerfile": file("FROM default"),
-		"machine/m/named/config.json":     file(`{"type":"bootc","containerfile":"image/x"}`),
-		"machine/m/named/image/x":         file("FROM named"),
-		"machine/m/missing/config.json":   file(`{"type":"bootc"}`),
-		"machine/m/lima/config.json":      file(limaConfig),
+		"machine/profile/m/default/config.json":   file(`{"type":"bootc"}`),
+		"machine/profile/m/default/Containerfile": file("FROM default"),
+		"machine/profile/m/named/config.json":     file(`{"type":"bootc","containerfile":"image/x"}`),
+		"machine/profile/m/named/image/x":         file("FROM named"),
+		"machine/profile/m/missing/config.json":   file(`{"type":"bootc"}`),
+		"machine/profile/m/lima/config.json":      file(limaConfig),
 	}, "test"))
 
 	for variant, want := range map[string]string{"default": MachineContainerfile, "named": "image/x"} {
