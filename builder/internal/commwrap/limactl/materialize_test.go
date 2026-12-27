@@ -8,7 +8,7 @@ import (
 	"testing"
 	"testing/fstest"
 
-	"github.com/ngicks/building-site/builder/internal/resourcedir"
+	"github.com/ngicks/building-site/builder/pkg/resourcedir"
 )
 
 // treeOf returns the regular files of fsys by path with their content.

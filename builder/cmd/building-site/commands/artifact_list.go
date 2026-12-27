@@ -5,7 +5,7 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/ngicks/building-site/builder/internal/service"
+	"github.com/ngicks/building-site/builder/pkg/service"
 )
 
 func artifactListCmd(parent *cobra.Command, flagResourceDirs *[]string) {

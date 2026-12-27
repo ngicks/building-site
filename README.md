@@ -34,29 +34,29 @@ builder/                 module github.com/ngicks/building-site/builder
   cmd/building-site/       cobra wiring
   embed.go                 embeds resource/
   resource/                built-in builder resources
-  internal/service/        operations behind the CLI commands
+  pkg/service/             operations behind the CLI commands
   kama.yaml                kama workflow that generates the config.json unions
-  internal/artifact/       target architectures
-  internal/build/          generic build engine and runners
-  internal/scaffold/       creates the builder VM's base disk
-  internal/buildervm/      creates, starts and stops the builder VMs
-  internal/resourcedir/    typed resource tree: layers, from inheritance, profiles, units
+  pkg/artifact/            target architectures
+  pkg/build/               generic build engine and runners
+  pkg/scaffold/            creates the builder VM's base disk
+  pkg/buildervm/           creates, starts and stops the builder VMs
+  pkg/resourcedir/         typed resource tree: layers, from inheritance, profiles, units
     configjson/            config.json model and validation
   internal/commwrap/limactl/  limactl wrapper and VM sizing
   internal/commwrap/qemuimg/  qemu-img wrapper
-  internal/tmpl/           text/template rendering
+  pkg/tmpl/                text/template rendering
   internal/cfg/            cache base dir
   internal/cli/            terminal prompts
 handler/                 module github.com/ngicks/building-site/handler
   cmd/building-site-handler/  cobra wiring
   embed.go                    embeds resource/
   resource/kind/<name>/       built-in kind definitions
-  internal/install/           install command service
-  internal/kind/              kind.yaml parsing and file name matching
-  internal/step/              step engine
-  internal/extract/           safe tar.zst extraction
-  internal/resource/          layer resolution
-  internal/tmpl/              text/template rendering
+  pkg/install/                install command service
+  pkg/kind/                   kind.yaml parsing and file name matching
+  pkg/step/                   step engine
+  pkg/extract/                safe tar.zst extraction
+  pkg/resource/               layer resolution
+  pkg/tmpl/                   text/template rendering
   internal/cfg/               HOME and XDG base dirs
 ```
 

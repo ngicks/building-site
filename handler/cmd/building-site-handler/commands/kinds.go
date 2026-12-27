@@ -5,7 +5,7 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/ngicks/building-site/handler/internal/install"
+	"github.com/ngicks/building-site/handler/pkg/install"
 )
 
 func kindsCmd(parent *cobra.Command, flagResourceDirs *[]string) {

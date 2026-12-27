@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"io"
 
-	"github.com/ngicks/building-site/builder/internal/buildervm"
+	"github.com/ngicks/building-site/builder/pkg/buildervm"
 )
 
 // PrintBuilderVms writes one line per builder VM: its Lima instance name, and

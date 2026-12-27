@@ -6,7 +6,7 @@ import (
 	"github.com/spf13/cobra"
 
 	"github.com/ngicks/building-site/builder/internal/cli"
-	"github.com/ngicks/building-site/builder/internal/service"
+	"github.com/ngicks/building-site/builder/pkg/service"
 )
 
 func builderUpCmd(parent *cobra.Command, flagResourceDirs *[]string) {
