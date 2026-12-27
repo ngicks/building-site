@@ -50,7 +50,7 @@ type definition struct {
 	// kind names the category in messages, e.g. "machine profile".
 	kind string
 	ref  Ref
-	// from is the definition's own FromFile, if hasFrom.
+	// from is the definition's own from file, if hasFrom.
 	from    Ref
 	hasFrom bool
 	// fsys is the resolved tree.

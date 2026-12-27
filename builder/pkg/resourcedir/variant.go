@@ -13,14 +13,21 @@ import (
 	"github.com/ngicks/go-fsys-helper/vroot"
 )
 
+// Every category shares these names. Each dir type exports them under its own
+// name.
+const (
+	configJsonName = "config.json"
+	fromFileName   = "from"
+)
+
 // variantDir is a category dir over the layers that have it. Its definitions
 // live at <name>/<variant>.
 type variantDir struct {
 	// kind names the category in messages, e.g. "machine profile".
 	kind string
-	// bare says that a definition is a plain file tree without ConfigJson.
+	// bare says that a definition is a plain file tree without config.json.
 	// Every non-empty dir then is a definition, and its resolved tree leaves
-	// FromFile out.
+	// the from file out.
 	bare bool
 	// layers is ordered lowest precedence first.
 	layers []vroot.Fs[vroot.File]
@@ -66,8 +73,8 @@ func (d variantDir) close() error {
 }
 
 // refs returns the sorted refs of every definition over the layers. Each
-// <name>/<variant> is listed when the layer that provides it holds ConfigJson
-// or FromFile there. It does not resolve FromFile.
+// <name>/<variant> is listed when the layer that provides it holds config.json
+// or the from file there. It does not resolve the from file.
 func (d variantDir) refs() ([]Ref, error) {
 	names, err := dirNames(d.layers, ".")
 	if err != nil {
@@ -100,19 +107,19 @@ func (d variantDir) refs() ([]Ref, error) {
 	return refs, nil
 }
 
-// open resolves ref and its FromFile chain into a definition.
+// open resolves ref and its from chain into a definition.
 //
 // The layer that provides <name>/<variant> decides alone: its dir is a
-// definition when it holds ConfigJson or FromFile, or when d is bare. Otherwise
+// definition when it holds config.json or the from file, or when d is bare. Otherwise
 // ref is unknown, even when a lower layer defines it, and the error wraps
-// fs.ErrNotExist. The parent a FromFile names resolves through the layers by
+// fs.ErrNotExist. The parent a from file names resolves through the layers by
 // the same rule.
 func (d variantDir) open(ref Ref) (definition, error) {
 	if !ref.valid() {
 		return definition{}, fmt.Errorf("invalid %s name %q: want <name>/<variant>", d.kind, ref)
 	}
 	var (
-		// chain[len(chain)-1] is the dir whose FromFile named cur.
+		// chain[len(chain)-1] is the dir whose from file named cur.
 		chain   []definitionDir
 		own     Ref
 		hasFrom bool
@@ -155,9 +162,9 @@ func (d variantDir) open(ref Ref) (definition, error) {
 	if len(chain) > 1 || d.bare {
 		var hidden []string
 		if d.bare {
-			// The tree is laid over the root of a machine, where FromFile
+			// The tree is laid over the root of a machine, where the from file
 			// would become a stray /from.
-			hidden = append(hidden, FromFile)
+			hidden = append(hidden, fromFileName)
 		}
 		view, err := newMergedView(chain, hidden...)
 		if err != nil {
@@ -166,8 +173,8 @@ func (d variantDir) open(ref Ref) (definition, error) {
 		d.views.add(view)
 		def.fsys = view
 	}
-	// Unless d is bare, the resolved tree has ConfigJson: the chain ends in a
-	// dir without FromFile, which check admits only with ConfigJson.
+	// Unless d is bare, the resolved tree has config.json: the chain ends in a
+	// dir without the from file, which check admits only with config.json.
 	return def, nil
 }
 
@@ -185,7 +192,7 @@ func (d variantDir) definitionDir(ref Ref) (definitionDir, error) {
 	return definitionDir{ref: ref, layer: l.Name(), fsys: sub}, nil
 }
 
-// check fails when dir holds neither ConfigJson nor FromFile, unless d is bare.
+// check fails when dir holds neither config.json nor the from file, unless d is bare.
 // The error wraps fs.ErrNotExist, since dir then is no definition but shadows
 // the lower layers.
 func (d variantDir) check(dir definitionDir) error {
@@ -198,17 +205,17 @@ func (d variantDir) check(dir definitionDir) error {
 	}
 	if !ok {
 		return fmt.Errorf("shadowed by a directory without %s or %s in layer %s: %w",
-			ConfigJson, FromFile, dir.layer, fs.ErrNotExist)
+			configJsonName, fromFileName, dir.layer, fs.ErrNotExist)
 	}
 	return nil
 }
 
 func (d variantDir) fromErr(dir definitionDir, err error) error {
-	return fmt.Errorf("%s %s: %s in layer %s: %w", d.kind, dir.ref, FromFile, dir.layer, err)
+	return fmt.Errorf("%s %s: %s in layer %s: %w", d.kind, dir.ref, fromFileName, dir.layer, err)
 }
 
 func hasMarker(fsys vroot.Fs[vroot.File]) (bool, error) {
-	for _, name := range []string{ConfigJson, FromFile} {
+	for _, name := range []string{configJsonName, fromFileName} {
 		ok, err := hasRegular(fsys, name)
 		if err != nil || ok {
 			return ok, err
@@ -217,13 +224,13 @@ func hasMarker(fsys vroot.Fs[vroot.File]) (bool, error) {
 	return false, nil
 }
 
-// readFrom reads the FromFile of a definition dir: one line <name>/<variant>.
+// readFrom reads the from file of a definition dir: one line <name>/<variant>.
 func readFrom(fsys vroot.Fs[vroot.File]) (Ref, bool, error) {
-	ok, err := hasRegular(fsys, FromFile)
+	ok, err := hasRegular(fsys, fromFileName)
 	if err != nil || !ok {
 		return Ref{}, false, err
 	}
-	b, err := vroot.ReadFile(fsys, FromFile)
+	b, err := vroot.ReadFile(fsys, fromFileName)
 	if err != nil {
 		return Ref{}, false, err
 	}

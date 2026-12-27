@@ -104,21 +104,21 @@ func rootfsTrees(m resourcedir.MachineProfile) ([]tree, error) {
 
 // buildContext returns the build context of a bootc machine's image: the
 // machine's tree at the root and its units below
-// resourcedir.MachineContextUnitDir.
+// resourcedir.MachineProfileContextUnitDir.
 func buildContext(m resourcedir.MachineProfile) ([]tree, error) {
 	units, err := m.Units()
 	if err != nil {
 		return nil, err
 	}
-	if _, err := fs.Lstat(m.Fs(), resourcedir.MachineContextUnitDir); err == nil {
+	if _, err := fs.Lstat(m.Fs(), resourcedir.MachineProfileContextUnitDir); err == nil {
 		return nil, fmt.Errorf("machine profile %s in layer %s: its own tree must not hold %s, where the build context has the units",
-			m.Ref(), m.Layer(), resourcedir.MachineContextUnitDir)
+			m.Ref(), m.Layer(), resourcedir.MachineProfileContextUnitDir)
 	} else if !errors.Is(err, fs.ErrNotExist) {
 		return nil, err
 	}
 	trees := []tree{{fsys: m.Fs()}}
 	for _, u := range units {
-		trees = append(trees, tree{dir: path.Join(resourcedir.MachineContextUnitDir, u.Ref().String()), fsys: u.Fs()})
+		trees = append(trees, tree{dir: path.Join(resourcedir.MachineProfileContextUnitDir, u.Ref().String()), fsys: u.Fs()})
 	}
 	return trees, nil
 }

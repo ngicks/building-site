@@ -220,11 +220,11 @@ func newTestScaffolder(vm *fakeVm, img *fakeImg) *Scaffolder {
 // machine, neither of which has units or a rootfs.
 func testResources() fstest.MapFS {
 	return fstest.MapFS{
-		scaffoldDir + resourcedir.ConfigJson:          file(`{"type":"lima"}`),
-		scaffoldDir + resourcedir.MachineLimaYaml:     file("base: template:x\n"),
-		builderDir + resourcedir.ConfigJson:           file(`{"type":"bootc"}`),
-		builderDir + resourcedir.MachineLimaYaml:      file("vmType: qemu\n"),
-		builderDir + resourcedir.MachineContainerfile: file("FROM x\n"),
+		scaffoldDir + resourcedir.MachineProfileConfigJson:   file(`{"type":"lima"}`),
+		scaffoldDir + resourcedir.MachineProfileLimaYaml:     file("base: template:x\n"),
+		builderDir + resourcedir.MachineProfileConfigJson:    file(`{"type":"bootc"}`),
+		builderDir + resourcedir.MachineProfileLimaYaml:      file("vmType: qemu\n"),
+		builderDir + resourcedir.MachineProfileContainerfile: file("FROM x\n"),
 	}
 }
 
@@ -271,14 +271,14 @@ func TestRunPhaseOrder(t *testing.T) {
 	if want := []string{"/lima/inst/disk -> out.qcow2"}; !slices.Equal(img.calls, want) {
 		t.Errorf("convert calls = %v, want %v", img.calls, want)
 	}
-	if got := vm.sent[0].files()[resourcedir.MachineContainerfile]; got != "FROM x\n" {
+	if got := vm.sent[0].files()[resourcedir.MachineProfileContainerfile]; got != "FROM x\n" {
 		t.Errorf("Containerfile in the build context = %q", got)
 	}
 }
 
 func TestRunCopiesUnitsAndRootfsOnceAfterCreate(t *testing.T) {
 	tree := testResources()
-	tree[scaffoldDir+resourcedir.ConfigJson] = file(`{"type":"lima","units":["b/v","a/v"]}`)
+	tree[scaffoldDir+resourcedir.MachineProfileConfigJson] = file(`{"type":"lima","units":["b/v","a/v"]}`)
 	tree[scaffoldDir+"rootfs/etc/all"] = file("rootfs")
 	tree["machine/unit/a/v/etc/all"] = file("a")
 	tree["machine/unit/a/v/etc/units"] = file("a")
@@ -312,7 +312,7 @@ func TestRunCopiesUnitsAndRootfsOnceAfterCreate(t *testing.T) {
 // The files of the bootc machine reach the guest only in the build context.
 func TestRunDoesNotCopyBootcMachine(t *testing.T) {
 	tree := testResources()
-	tree[builderDir+resourcedir.ConfigJson] = file(`{"type":"bootc","units":["a/v"]}`)
+	tree[builderDir+resourcedir.MachineProfileConfigJson] = file(`{"type":"bootc","units":["a/v"]}`)
 	tree[builderDir+"rootfs/etc/x"] = file("")
 	tree["machine/unit/a/v/etc/a"] = file("")
 	vm := &fakeVm{disk: "/d"}

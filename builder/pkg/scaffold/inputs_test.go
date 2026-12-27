@@ -30,7 +30,7 @@ func tarOf(t *testing.T, trees []tree) sentTar {
 func TestBuildContextLayout(t *testing.T) {
 	const config = `{"type":"bootc","units":["podman/rootful","motd/v1"]}`
 	tree := testResources()
-	tree[builderDir+resourcedir.ConfigJson] = file(config)
+	tree[builderDir+resourcedir.MachineProfileConfigJson] = file(config)
 	tree[builderDir+"rootfs/etc/x"] = file("rootfs")
 	tree["machine/unit/podman/rootful/from"] = file("podman/base")
 	tree["machine/unit/podman/rootful/etc/a"] = file("rootful a")
@@ -56,7 +56,7 @@ func TestBuildContextLayout(t *testing.T) {
 
 func TestWriteTarMetadata(t *testing.T) {
 	dir := t.TempDir()
-	files := filepath.Join(dir, filepath.FromSlash(scaffoldDir), resourcedir.MachineRootfsDir)
+	files := filepath.Join(dir, filepath.FromSlash(scaffoldDir), resourcedir.MachineProfileRootfsDir)
 	if err := os.MkdirAll(filepath.Join(files, "etc"), 0o755); err != nil {
 		t.Fatal(err)
 	}
@@ -76,8 +76,8 @@ func TestWriteTarMetadata(t *testing.T) {
 		t.Fatal(err)
 	}
 	for name, body := range map[string]string{
-		resourcedir.ConfigJson:      `{"type":"lima","units":["u/v"]}`,
-		resourcedir.MachineLimaYaml: "vmType: qemu\n",
+		resourcedir.MachineProfileConfigJson: `{"type":"lima","units":["u/v"]}`,
+		resourcedir.MachineProfileLimaYaml:   "vmType: qemu\n",
 	} {
 		if err := os.WriteFile(filepath.Join(files, "..", name), []byte(body), 0o644); err != nil {
 			t.Fatal(err)
@@ -117,12 +117,12 @@ func TestWriteTarMetadata(t *testing.T) {
 func TestHashCoversEveryInput(t *testing.T) {
 	resources := func() fstest.MapFS {
 		tree := testResources()
-		delete(tree, scaffoldDir+resourcedir.ConfigJson)
-		tree[scaffoldDir+resourcedir.FromFile] = file("scaffold/base")
+		delete(tree, scaffoldDir+resourcedir.MachineProfileConfigJson)
+		tree[scaffoldDir+resourcedir.MachineProfileFromFile] = file("scaffold/base")
 		tree["machine/profile/scaffold/base/config.json"] = file(`{"type":"lima","units":["a/v","b/v"]}`)
 		tree["machine/profile/scaffold/base/extra"] = file("1")
 		tree[scaffoldDir+"rootfs/etc/x"] = file("1")
-		tree[builderDir+resourcedir.ConfigJson] = file(`{"type":"bootc","units":["c/v"]}`)
+		tree[builderDir+resourcedir.MachineProfileConfigJson] = file(`{"type":"bootc","units":["c/v"]}`)
 		tree[builderDir+"rootfs/etc/x"] = file("1")
 		tree["machine/unit/a/v/etc/a"] = file("1")
 		tree["machine/unit/b/v/from"] = file("b/base")

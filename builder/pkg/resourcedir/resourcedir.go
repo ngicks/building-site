@@ -14,10 +14,10 @@
 // provides it wholesale.
 //
 // A [Ref] addresses a definition in its category. A definition may inherit from
-// another one of its category through [FromFile]: its resolved tree is its own
+// another one of its category through its from file: its resolved tree is its own
 // dir laid over the resolved tree of the definition it names, file by file.
 //
-// The profiles combine units by listing them in their [ConfigJson].
+// The profiles combine units by listing them in their config.json.
 package resourcedir
 
 import (
@@ -38,29 +38,6 @@ const (
 
 	// builtinName names the embedded layer in error messages.
 	builtinName = "built-in"
-)
-
-// Notable files and dirs inside a definition.
-const (
-	// ConfigJson declares the type of a definition. Every resolved tree has it
-	// except that of a machine unit.
-	ConfigJson = "config.json"
-	// FromFile names the definition another one inherits from, as one line
-	// <name>/<variant> of the same category. A dir that holds ConfigJson
-	// or FromFile is a definition. Any non-empty dir is a machine unit.
-	FromFile = "from"
-	// MachineLimaYaml is the Lima template of a machine whose config.json
-	// names none.
-	MachineLimaYaml = "lima.yaml"
-	// MachineContainerfile is the image definition of a bootc machine whose
-	// config.json names none.
-	MachineContainerfile = "Containerfile"
-	// MachineRootfsDir holds the machine's own files to lay over its root.
-	MachineRootfsDir = "rootfs"
-	// MachineContextUnitDir holds the units of a bootc machine in the build
-	// context of its image, at unit/<name>/<variant>/. The machine's own tree
-	// must not have it.
-	MachineContextUnitDir = "unit"
 )
 
 // ResourceDir is the resource tree over its layers.

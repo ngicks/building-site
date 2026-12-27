@@ -75,7 +75,7 @@ func TestUnitInheritsAndLeavesFromOut(t *testing.T) {
 			t.Fatal(err)
 		}
 		assertFiles(t, u.Fs(), want)
-		if _, err := fs.Lstat(u.Fs(), FromFile); !errors.Is(err, fs.ErrNotExist) {
+		if _, err := fs.Lstat(u.Fs(), MachineUnitFromFile); !errors.Is(err, fs.ErrNotExist) {
 			t.Errorf("%s: Lstat(from) = %v, want fs.ErrNotExist", variant, err)
 		}
 	}
@@ -234,7 +234,7 @@ func TestMachineContainerfile(t *testing.T) {
 		"machine/profile/m/lima/config.json":      file(limaConfig),
 	}, "test"))
 
-	for variant, want := range map[string]string{"default": MachineContainerfile, "named": "image/x"} {
+	for variant, want := range map[string]string{"default": MachineProfileContainerfile, "named": "image/x"} {
 		m, err := openMachine(t, r, "m/"+variant)
 		if err != nil {
 			t.Fatal(err)

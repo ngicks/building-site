@@ -26,7 +26,7 @@ func mapLayer(name string, paths ...string) vroot.Fs[vroot.File] {
 			continue
 		}
 		data := name
-		if filepath.Base(p) == ConfigJson {
+		if filepath.Base(p) == configJsonName {
 			data = limaConfig
 		}
 		m[p] = &fstest.MapFile{Data: []byte(data)}

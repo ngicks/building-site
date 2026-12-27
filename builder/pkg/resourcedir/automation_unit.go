@@ -7,12 +7,22 @@ import (
 	"github.com/ngicks/building-site/builder/pkg/resourcedir/configjson"
 )
 
+// Notable files of an automation unit.
+const (
+	// AutomationUnitConfigJson declares the type of an automation unit. Its resolved tree always has
+	// it.
+	AutomationUnitConfigJson = configJsonName
+	// AutomationUnitFromFile names the automation unit another one inherits from, as one line
+	// <name>/<variant>.
+	AutomationUnitFromFile = fromFileName
+)
+
 // AutomationUnitDir is the automation/unit/ dir over the layers that have it.
 type AutomationUnitDir struct {
 	d variantDir
 }
 
-// Open resolves the unit ref, following its [FromFile] chain. The error wraps
+// Open resolves the unit ref, following its [AutomationUnitFromFile] chain. The error wraps
 // fs.ErrNotExist when no layer defines ref.
 //
 // The returned AutomationUnit is valid until d is closed.
@@ -26,7 +36,7 @@ func (d AutomationUnitDir) Open(ref Ref) (AutomationUnit, error) {
 		// AutomationProfile.Units needs the config before its caller does.
 		// Parsing it once logs its unknown members once.
 		config: sync.OnceValues(func() (configjson.AutomationUnit, error) {
-			return parseFile(def, ConfigJson, configjson.ParseAutomationUnit)
+			return parseFile(def, AutomationUnitConfigJson, configjson.ParseAutomationUnit)
 		}),
 	}, nil
 }
@@ -42,18 +52,18 @@ type AutomationUnit struct {
 
 func (u AutomationUnit) Ref() Ref { return u.def.ref }
 
-// From returns the ref the unit's own [FromFile] names, if it has one.
+// From returns the ref the unit's own [AutomationUnitFromFile] names, if it has one.
 func (u AutomationUnit) From() (Ref, bool) { return u.def.from, u.def.hasFrom }
 
 // Fs returns the resolved unit tree. Its root is an ansible role dir, which holds
-// [ConfigJson] next to dirs such as tasks/.
+// [AutomationUnitConfigJson] next to dirs such as tasks/.
 func (u AutomationUnit) Fs() fs.FS { return u.def.ioFs() }
 
 // Layer names the layer that provides the unit's own dir.
 func (u AutomationUnit) Layer() string { return u.def.layer() }
 
-// ConfigJson returns the parsed and validated [ConfigJson].
+// AutomationUnitConfigJson returns the parsed and validated [AutomationUnitConfigJson].
 func (u AutomationUnit) ConfigJson() (configjson.AutomationUnit, error) { return u.config() }
 
-// ConfigJsonRaw opens [ConfigJson] unparsed.
-func (u AutomationUnit) ConfigJsonRaw() (RawFile, error) { return u.def.open(ConfigJson) }
+// ConfigJsonRaw opens [AutomationUnitConfigJson] unparsed.
+func (u AutomationUnit) ConfigJsonRaw() (RawFile, error) { return u.def.open(AutomationUnitConfigJson) }
