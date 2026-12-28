@@ -184,8 +184,6 @@ func writeTar(w io.Writer, trees []tree) error {
 }
 
 func writeEntry(tw *tar.Writer, name string, fsys fs.FS, p string) error {
-	// Lstat instead of the walk's DirEntry: only Lstat corrects the modes of
-	// the built-in layer.
 	info, err := fs.Lstat(fsys, p)
 	if err != nil {
 		return err

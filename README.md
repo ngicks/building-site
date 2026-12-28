@@ -22,9 +22,12 @@ just lint
 just vet
 just fmt
 just check   # fmt, lint, vet, build, test
+just generate  # regenerates the generated files of builder/
 ```
 
 Each binary embeds its module's `resource/` tree. Editing a resource requires a rebuild, or a `--resource-dir` layer at run time.
+
+`building-site` embeds the tree as `builder/resource.tar`. `just generate` packs `builder/resource/` into that file. Run `just generate` after every edit under `builder/resource/` and commit `resource.tar` with the edit. A test fails when the two differ.
 
 ## Layout
 
@@ -32,8 +35,9 @@ Each binary embeds its module's `resource/` tree. Editing a resource requires a 
 justfile                 tasks for both modules
 builder/                 module github.com/ngicks/building-site/builder
   cmd/building-site/       cobra wiring
-  embed.go                 embeds resource/
+  embed.go                 embeds resource.tar
   resource/                built-in builder resources
+  resource.tar             generated from resource/ by `just generate`
   pkg/service/             operations behind the CLI commands
   kama.yaml                kama workflow that generates the config.json unions
   pkg/artifact/            target architectures
@@ -45,6 +49,8 @@ builder/                 module github.com/ngicks/building-site/builder
   internal/commwrap/limactl/  limactl wrapper and VM sizing
   internal/commwrap/qemuimg/  qemu-img wrapper
   pkg/tmpl/                text/template rendering
+  internal/resourcetar/    packs resource/ into resource.tar
+  internal/cmd/resourcetar/  command that `just generate` runs
   internal/cfg/            cache base dir
   internal/cli/            terminal prompts
 handler/                 module github.com/ngicks/building-site/handler
@@ -251,7 +257,7 @@ COPY unit/podman-rootful/default/ /
 COPY rootfs/ /
 ```
 
-Copied files belong to root and keep the modes they have in the layer. Their modification time is 1970-01-01. For a `lima` machine, a directory that exists in the guest keeps its mode, and the copied paths get the SELinux labels of the guest's policy. The built-in layer is embedded in the binary, which drops file modes: its files are 0644 and its directories 0755. Set an exec bit on a built-in file in the `Containerfile`, e.g. with `COPY --chmod`.
+Copied files belong to root and keep the modes they have in the layer. Their modification time is 1970-01-01. For a `lima` machine, a directory that exists in the guest keeps its mode, and the copied paths get the SELinux labels of the guest's policy. Executable files and directories of the built-in layer have the mode 0755. Its other files have the mode 0644.
 
 ### Automations
 

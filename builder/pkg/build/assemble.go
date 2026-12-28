@@ -66,8 +66,8 @@ func copyOver(ctx context.Context, src fs.FS, dst string) error {
 		if err != nil {
 			return err
 		}
-		// embed.FS reports every file as 0444, so only the exec bit of the
-		// source mode is meaningful.
+		// The other bits of a layer dir depend on the umask of its checkout, so
+		// only the exec bit of the source mode is meaningful.
 		perm := os.FileMode(0o644)
 		if info.Mode().Perm()&0o111 != 0 {
 			perm = 0o755

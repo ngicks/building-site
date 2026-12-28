@@ -49,8 +49,8 @@ type ResourceDir struct {
 // Open returns a ResourceDir whose lowest layer is builtin, followed by dirs
 // in the given order. Each dir must exist and be a directory. The caller
 // closes the ResourceDir.
-func Open(builtin fs.FS, dirs []string) (*ResourceDir, error) {
-	layers := []vroot.Fs[vroot.File]{vroot.FromIoFs(builtinFs{builtin}, builtinName)}
+func Open(builtin fs.ReadLinkFS, dirs []string) (*ResourceDir, error) {
+	layers := []vroot.Fs[vroot.File]{vroot.FromIoFs(builtin, builtinName)}
 	for _, dir := range dirs {
 		l, err := osfs.NewFs(dir)
 		if err != nil {

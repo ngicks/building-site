@@ -8,6 +8,7 @@ import (
 	"testing"
 	"testing/fstest"
 
+	buildingsite "github.com/ngicks/building-site/builder"
 	"github.com/ngicks/building-site/builder/pkg/resourcedir"
 )
 
@@ -102,5 +103,49 @@ func TestMaterializeCopiesResolvedTree(t *testing.T) {
 	}
 	if got := treeOf(t, m.Fs()); !maps.Equal(got, want) {
 		t.Errorf("resolved tree = %v, want %v", got, want)
+	}
+}
+
+// An artifact that inherits a built-in one gets the built-in script with its
+// exec bit.
+func TestMaterializeCopiesBuiltinTree(t *testing.T) {
+	layer := t.TempDir()
+	child := filepath.Join(layer, "artifact", "podman-static", "child")
+	if err := os.MkdirAll(child, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(child, "from"), []byte("podman-static/v6.1.2\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	rd, err := resourcedir.Open(buildingsite.Resource(), []string{layer})
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = rd.Close() })
+	artifacts, err := rd.Artifact()
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = artifacts.Close() })
+	a, err := artifacts.Open(resourcedir.Ref{Name: "podman-static", Variant: "child"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	dir := filepath.Join(t.TempDir(), "profile")
+
+	if err := materialize(dir, a.Fs()); err != nil {
+		t.Fatal(err)
+	}
+	if got, want := treeOf(t, os.DirFS(dir)), treeOf(t, a.Fs()); !maps.Equal(got, want) {
+		t.Errorf("copy = %v, want %v", got, want)
+	}
+	for name, want := range map[string]fs.FileMode{"build.sh": 0o755, "lima.yaml": 0o644} {
+		info, err := os.Stat(filepath.Join(dir, name))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := info.Mode().Perm(); got != want {
+			t.Errorf("%s: mode = %v, want %v", name, got, want)
+		}
 	}
 }

@@ -23,7 +23,7 @@ const (
 
 // openMachines resolves the scaffold machine and the builder machine from the
 // built-in layer builtin, followed by dirs.
-func openMachines(t *testing.T, builtin fs.FS, dirs ...string) (machine, builder resourcedir.MachineProfile) {
+func openMachines(t *testing.T, builtin fs.ReadLinkFS, dirs ...string) (machine, builder resourcedir.MachineProfile) {
 	t.Helper()
 	rd, err := resourcedir.Open(builtin, dirs)
 	if err != nil {
@@ -44,7 +44,7 @@ func openMachines(t *testing.T, builtin fs.FS, dirs ...string) (machine, builder
 	return machine, builder
 }
 
-func ensureOpt(t *testing.T, dir string, tree fs.FS) EnsureOption {
+func ensureOpt(t *testing.T, dir string, tree fs.ReadLinkFS) EnsureOption {
 	t.Helper()
 	m, b := openMachines(t, tree)
 	return EnsureOption{Arch: artifact.Amd64, Machine: m, Builder: b, Dir: dir}

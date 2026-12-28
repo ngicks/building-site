@@ -2,21 +2,29 @@
 package buildingsite
 
 import (
-	"embed"
+	"bytes"
+	_ "embed"
+	"fmt"
 	"io/fs"
+	"sync"
+
+	"github.com/ngicks/go-fsys-helper/tarfs"
 )
 
-// The all: prefix keeps dot- and underscore-prefixed entries such as
-// __additional_podman-in-podman and the .gitkeep placeholders.
-//
-//go:embed all:resource
-var resource embed.FS
+// Resource returns the built-in resource tree. Its root stands for resource/.
+func Resource() fs.ReadLinkFS { return resource() }
 
-// Resource returns the built-in resource tree rooted at resource/.
-func Resource() fs.FS {
-	sub, err := fs.Sub(resource, "resource")
+// resourceTar is resource/ as `just generate` packs it. It is a tar instead of
+// an embedded dir, since embed.FS drops file modes and symlinks. It is
+// committed, since `go install` runs no generation step.
+//
+//go:embed resource.tar
+var resourceTar []byte
+
+var resource = sync.OnceValue(func() *tarfs.Fs {
+	fsys, err := tarfs.New(bytes.NewReader(resourceTar), &tarfs.FsOption{HandleSymlink: true})
 	if err != nil {
-		panic(err)
+		panic(fmt.Errorf("embedded resource.tar: %w", err))
 	}
-	return sub
-}
+	return fsys
+})

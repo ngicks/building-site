@@ -211,8 +211,8 @@ func TestMachineLimaYamlBuiltin(t *testing.T) {
 	}
 }
 
-// TestRawFileReadAt covers every kind of layer: the embedded tree as Open
-// wraps it, an OS dir and an fs.FS.
+// TestRawFileReadAt covers every kind of layer: the built-in tree, an
+// OS dir and an fs.FS.
 func TestRawFileReadAt(t *testing.T) {
 	dir := t.TempDir()
 	writeFile(t, filepath.Join(dir, "machine", "profile", "m", "v", "config.json"), limaConfig)
@@ -233,7 +233,7 @@ func TestRawFileReadAt(t *testing.T) {
 	}
 	mapFs := machineFrom(t, "vmType: qemu\n")
 
-	for name, m := range map[string]MachineProfile{"embed": builtin, "os": osDir, "fs.FS": mapFs} {
+	for name, m := range map[string]MachineProfile{"built-in": builtin, "os": osDir, "fs.FS": mapFs} {
 		want := readString(t, m.Fs(), "lima.yaml")
 		f, err := m.LimaYamlRaw()
 		if err != nil {

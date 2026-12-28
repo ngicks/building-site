@@ -21,6 +21,10 @@ github.com/ngicks/go-common/contextkey v0.3.0 h1:hKWPIXUaBZBh0kTPo/J6iJ9TA1TndqQ
 github.com/ngicks/go-common/contextkey v0.3.0/go.mod h1:Y22ZMNUDCCCBvNxaPpk2VTsJHowYcOtLSEUzeMaFCDM=
 github.com/ngicks/go-fsys-helper/fsutil v0.0.0-20261214003329-bddd6b874231 h1:uELvylVw8gpmCaCjc0wlYbS9Qi6ge1Z6Nt2y6VJrl4o=
 github.com/ngicks/go-fsys-helper/fsutil v0.0.0-20261214003329-bddd6b874231/go.mod h1:3Ko4N72NP33xyl3yIEj3JzbOAA8Ko/ZxgmbAl7uZhf4=
+github.com/ngicks/go-fsys-helper/stream v0.2.0 h1:u4lPPDq7frEvwxRmdMkyTzYhB652YGdOPMJuCljGYD4=
+github.com/ngicks/go-fsys-helper/stream v0.2.0/go.mod h1:+7p+ekRp4CjEkl6VWa9IjzOxNgvMmdsoj5IszCjVBUg=
+github.com/ngicks/go-fsys-helper/tarfs v0.0.4-0.20261214003329-bddd6b874231 h1:mOMdyPqktYkX1sCQMH9nPW2U4djDIbM3TqKGWnvG8ao=
+github.com/ngicks/go-fsys-helper/tarfs v0.0.4-0.20261214003329-bddd6b874231/go.mod h1:9NWSp6fGX7O9daEIIXRHaz+Atc6zoUq769Twqv+RPx0=
 github.com/ngicks/go-fsys-helper/vroot v0.0.2 h1:V2rA0lP3hAX1/ZIfWsPQy/nY6Cvnb1YSZioFXA27ZEg=
 github.com/ngicks/go-fsys-helper/vroot v0.0.2/go.mod h1:OoQS0gOug8ZAEPPNeMLvxDCn/S7tQhvWzgQvtZw2bXE=
 github.com/ngicks/go-fsys-helper/vroot-adapter/overlayfs v0.0.0-20261214003329-bddd6b874231 h1:o12+0aB3UzPC3E2FB+Z3nqNU/dJu4x6xBcjJ8YNtP3Q=

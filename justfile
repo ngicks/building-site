@@ -17,9 +17,11 @@ build:
     cd builder && go build ./... && CGO_ENABLED=0 go build -o "{{ bin }}/building-site" ./cmd/building-site
     cd handler && go build ./... && CGO_ENABLED=0 go build -o "{{ bin }}/building-site-handler" ./cmd/building-site-handler
 
-# Regenerate the config.json tagged unions of the builder module.
+# Regenerate the committed generated files of the builder module: the config.json
+# tagged unions, and resource.tar from resource/.
 generate:
     cd builder && go run "{{ kama }}"
+    cd builder && go run ./internal/cmd/resourcetar resource.tar resource
 
 test:
     for m in {{ modules }}; do (cd "$m" && go test -count=1 ./...) || exit 1; done

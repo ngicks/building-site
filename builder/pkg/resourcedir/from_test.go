@@ -198,7 +198,7 @@ func TestFromErrors(t *testing.T) {
 }
 
 // TestRawFileReadAtThroughOverlay opens notable files that an inheriting
-// definition in an OS dir takes from the embedded tree and from its own dir.
+// definition in an OS dir takes from the built-in tree and from its own dir.
 func TestRawFileReadAtThroughOverlay(t *testing.T) {
 	dir := t.TempDir()
 	writeFile(t, filepath.Join(dir, "machine", "profile", "scaffold", "child", "from"), "scaffold/default")
@@ -214,7 +214,7 @@ func TestRawFileReadAtThroughOverlay(t *testing.T) {
 	}
 
 	for name, open := range map[string]func() (RawFile, error){
-		"config.json (embedded)": m.ConfigJsonRaw,
+		"config.json (built-in)": m.ConfigJsonRaw,
 		"lima.yaml (os dir)":     m.LimaYamlRaw,
 	} {
 		f, err := open()

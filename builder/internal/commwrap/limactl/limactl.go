@@ -134,11 +134,11 @@ func (l *Cli) Create(
 
 // materialize copies src into the new directory dir.
 //
-// Every copied dir and file gets owner write permission. A source such as
-// embed.FS reports its dirs as 0555, and copying that mode verbatim would
-// keep the copy from creating the dir's children and the caller from
-// removing the copy as a non-root user. os.CopyFS has no hook to change the
-// mode, so the copy goes through fsutil.
+// Every copied dir and file gets owner write permission. A source may
+// have read-only dirs, and copying their mode verbatim would keep the copy
+// from creating the dir's children and the caller from removing the copy as a
+// non-root user. os.CopyFS has no hook to change the mode, so the copy goes
+// through fsutil.
 func materialize(dir string, src fs.FS) error {
 	if err := os.Mkdir(dir, 0o755); err != nil {
 		return err

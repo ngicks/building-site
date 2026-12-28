@@ -84,8 +84,8 @@ func TestWriteTarMetadata(t *testing.T) {
 		}
 	}
 	tree := testResources()
-	// The built-in layer has no modes of its own.
-	tree["machine/unit/u/v/opt/builtin"] = &fstest.MapFile{Mode: 0o444}
+	tree["machine/unit/u/v/opt"] = &fstest.MapFile{Mode: fs.ModeDir | 0o755}
+	tree["machine/unit/u/v/opt/builtin"] = &fstest.MapFile{Mode: 0o755}
 
 	type entry struct {
 		name string
@@ -103,7 +103,7 @@ func TestWriteTarMetadata(t *testing.T) {
 	}
 	want := []entry{
 		{"opt/", tar.TypeDir, 0o755, ""},
-		{"opt/builtin", tar.TypeReg, 0o644, ""},
+		{"opt/builtin", tar.TypeReg, 0o755, ""},
 		{"etc/", tar.TypeDir, 0o700, ""},
 		{"etc/link", tar.TypeSymlink, 0o777, "/usr/bin/x"},
 		{"etc/secret", tar.TypeReg, 0o400, ""},
